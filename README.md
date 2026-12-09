@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Showbiz Studios (Showbiz Creative Agency)
 
-## Getting Started
+Website + business system: public site, client portal, admin portal, automated enquiry → quote → project → invoice workflow.
 
-First, run the development server:
+## Stack
+Next.js 16 (App Router) + TypeScript · PostgreSQL + Prisma 6 · Tailwind 4 · Vitest · Zod (env validation).
 
+## Run locally
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env          # then fill AUTH_SECRET
+npm install
+npm run db:migrate            # creates tables
+npm run db:seed               # services + PLACEHOLDER rates + settings
+npm run dev                   # http://localhost:3000
+```
+Checks: `npm test` · `npm run lint` · `npm run typecheck`.
+
+## Folder structure
+```
+prisma/
+  schema.prisma        all tables
+  seed.ts              services, placeholder rates, settings
+  migrations/
+public/brand/          logo variants (blue)
+src/
+  app/                 routes: (site)/, portal/, admin/, api/   (built from Stage 3)
+  components/ui/       design-system components (see /styleguide)
+  config/
+    site.ts            contact details, WhatsApp link
+    locale.ts          currencies, countries, languages
+  lib/
+    db.ts              Prisma client
+    env.ts             validated env vars
+    ids.ts             SBZ-YYYY-0001 generator (+ quote/project/invoice numbers)
+  styles/tokens.css    brand colours
+tests/
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Key rules
+- **Prices** live only in the `rates` + `settings` tables (editable in admin, Stage 4/7). Seeded rates are FAKE (`isPlaceholder = true`, $99.99).
+- **Money** = integer cents + currency code. USD is base.
+- **IDs**: `SBZ-YYYY-0001` via atomic Postgres upsert, inside the same transaction as the insert. Tested for 50 concurrent requests and rollback.
+- **Soft delete**: `deletedAt` on every main table.
+- **Secrets** in `.env` only (gitignored).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Brand: "Blue on Blue"
+| Role | Token | Hex | Contrast on midnight |
+|---|---|---|---|
+| Page bg | `--sbz-midnight` | #06122E | |
+| Alt section bg | `--sbz-navy` | #0A1F4D | |
+| Cards | `--sbz-royal` | #13317A | |
+| H1 | `--sbz-h1` (ice) | #D6E6FF | 14.7:1 |
+| H2 | `--sbz-h2` (sky) | #8DBBFF | 9.4:1 |
+| H3 / accent | `--sbz-h3` (electric) | #3D7BFF | 4.8:1 (large text/buttons) |
+| Body | `--sbz-text` (mist) | #F2F7FF | 17.2:1 |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Logos in `public/brand/`: `logo-ice-knockout` (default, letters show the page blue), `logo-electric-knockout`, `logo-ice-navy` and `logo-electric-midnight` (solid letters, any background), `logo-original-white`.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Design system (Stage 2)
+- Live reference: **`/styleguide`**.
+- Fonts: **Fraunces** (headlines) + **Montserrat** (body), both free for commercial use (SIL OFL).
+- Section themes: `<Section theme="sports" | "fashion" | "corporate">`. Same blues, different personality.
+- Placeholders (missing photos, email, registration no.) show in **amber** so they can't slip into launch unnoticed.
+- Client components must import UI pieces from their own files, not `@/components/ui` (the index includes server-only Footer).

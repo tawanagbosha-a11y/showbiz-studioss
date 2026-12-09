@@ -1,0 +1,484 @@
+// Showbiz Studios: database schema (Stage 1)
+// Conventions:
+// - Money is stored as integer minor units (cents) + ISO 4217 currency code. Never floats.
+// - Every main table has createdAt/updatedAt and soft delete (deletedAt).
+// - Country = ISO 3166-1 alpha-2 (ZW, ZA, BW...). Language = BCP 47 (en, pt, fr).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Enums ----------
+
+enum Role {
+  ADMIN
+  CLIENT
+}
+
+enum Industry {
+  SPORTS
+  FASHION
+  CORPORATE
+  OTHER
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  QUOTED
+  CONVERTED
+  CLOSED
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+
+enum ProjectStatus {
+  AWAITING_DEPOSIT
+  IN_PROGRESS
+  REVISIONS
+  DELIVERED
+  PAID
+  CANCELLED
+}
+
+enum StageName {
+  BRIEF
+  CONCEPT
+  DESIGN
+  REVISIONS
+  FINAL
+  DELIVERED
+}
+
+enum StageStatus {
+  PENDING
+  ACTIVE
+  DONE
+}
+
+enum InvoiceType {
+  DEPOSIT
+  BALANCE
+  EXTRA
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum PaymentMethod {
+  CARD
+  MOBILE_MONEY
+  BANK_TRANSFER
+  CASH
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum FileKind {
+  REFERENCE
+  DELIVERABLE
+  FINAL
+  PROOF_OF_PAYMENT
+}
+
+enum RevisionStatus {
+  REQUESTED
+  IN_PROGRESS
+  DONE
+}
+
+enum RateKind {
+  BASE
+  PACKAGE
+  ADDON
+  RUSH_FEE
+  EXTRA_REVISION
+}
+
+// ---------- People ----------
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String?
+  role         Role      @default(CLIENT)
+  name         String?
+  locale       String    @default("en")
+  twoFactorSecret String?
+  lastLoginAt  DateTime?
+  client       Client?
+  messages     Message[]
+  activity     ActivityLog[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  @@map("users")
+}
+
+model Client {
+  id             String    @id @default(cuid())
+  clientId       String    @unique // SBZ-YYYY-0001
+  userId         String?   @unique
+  user           User?     @relation(fields: [userId], references: [id])
+  name           String
+  company        String?
+  industry       Industry
+  email          String    @unique
+  phone          String?   // E.164, e.g. +263784948555
+  whatsapp       String?
+  country        String    @db.Char(2)
+  city           String?
+  currency       String    @default("USD") @db.Char(3)
+  locale         String    @default("en")
+  socialHandles  Json?
+  source         String?   // how they found us
+  tags           String[]
+  notes          String?
+  consentAt      DateTime? // data-processing consent (POPIA / GDPR)
+  enquiries      Enquiry[]
+  quotes         Quote[]
+  projects       Project[]
+  invoices       Invoice[]
+  reviews        Review[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  @@index([phone])
+  @@index([country])
+  @@map("clients")
+}
+
+// Backs the race-safe numbering: SBZ-YYYY-0001, Q-, P-, INV- (one row per scope + year).
+model SequenceCounter {
+  scope String // "client" | "quote" | "project" | "invoice"
+  year  Int
+  value Int    @default(0)
+
+  @@id([scope, year])
+  @@map("sequence_counters")
+}
+
+// ---------- Sales ----------
+
+model Enquiry {
+  id        String        @id @default(cuid())
+  clientId  String?
+  client    Client?       @relation(fields: [clientId], references: [id])
+  name      String
+  email     String
+  phone     String?
+  company   String?
+  industry  Industry
+  country   String        @db.Char(2)
+  message   String?
+  source    String?
+  status    EnquiryStatus @default(NEW)
+  consentAt DateTime?
+  quotes    Quote[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  deletedAt DateTime?
+
+  @@index([email])
+  @@index([status])
+  @@map("enquiries")
+}
+
+model Quote {
+  id            String      @id @default(cuid())
+  number        String      @unique // Q-YYYY-0001
+  enquiryId     String?
+  enquiry       Enquiry?    @relation(fields: [enquiryId], references: [id])
+  clientId      String?
+  client        Client?     @relation(fields: [clientId], references: [id])
+  status        QuoteStatus @default(DRAFT)
+  currency      String      @db.Char(3)
+  fxRate        Decimal     @db.Decimal(18, 8) // USD -> currency at time of quote
+  subtotalMinor Int
+  taxMinor      Int
+  totalMinor    Int
+  depositPct    Int
+  validUntil    DateTime
+  sentAt        DateTime?
+  acceptedAt    DateTime?
+  items         QuoteItem[]
+  project       Project?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
+
+  @@index([status])
+  @@map("quotes")
+}
+
+model QuoteItem {
+  id            String  @id @default(cuid())
+  quoteId       String
+  quote         Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  rateId        String?
+  rate          Rate?   @relation(fields: [rateId], references: [id])
+  description   String  // snapshot, so old quotes never change when rates do
+  quantity      Int     @default(1)
+  unitMinor     Int
+  totalMinor    Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("quote_items")
+}
+
+// ---------- Delivery ----------
+
+model Project {
+  id             String         @id @default(cuid())
+  code           String         @unique // P-YYYY-0001
+  clientId       String
+  client         Client         @relation(fields: [clientId], references: [id])
+  quoteId        String?        @unique
+  quote          Quote?         @relation(fields: [quoteId], references: [id])
+  title          String
+  status         ProjectStatus  @default(AWAITING_DEPOSIT)
+  revisionLimit  Int
+  revisionsUsed  Int            @default(0)
+  dueDate        DateTime?
+  internalNotes  String?
+  brief          Json?
+  stages         ProjectStage[]
+  files          File[]
+  revisions      Revision[]
+  invoices       Invoice[]
+  messages       Message[]
+  review         Review?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+
+  @@index([clientId])
+  @@index([status])
+  @@map("projects")
+}
+
+model ProjectStage {
+  id          String      @id @default(cuid())
+  projectId   String
+  project     Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name        StageName
+  position    Int
+  status      StageStatus @default(PENDING)
+  dueDate     DateTime?
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([projectId, name])
+  @@map("project_stages")
+}
+
+model File {
+  id          String    @id @default(cuid())
+  projectId   String?
+  project     Project?  @relation(fields: [projectId], references: [id])
+  paymentId   String?
+  payment     Payment?  @relation(fields: [paymentId], references: [id])
+  kind        FileKind
+  storageKey  String    // object-storage key, never a public URL
+  filename    String
+  mimeType    String
+  sizeBytes   Int
+  uploadedById String?
+  scannedAt   DateTime? // virus scan (Stage 10)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([projectId])
+  @@map("files")
+}
+
+model Revision {
+  id          String         @id @default(cuid())
+  projectId   String
+  project     Project        @relation(fields: [projectId], references: [id])
+  number      Int
+  notes       String
+  status      RevisionStatus @default(REQUESTED)
+  isPaidExtra Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  deletedAt   DateTime?
+
+  @@unique([projectId, number])
+  @@map("revisions")
+}
+
+// ---------- Money ----------
+
+model Invoice {
+  id          String        @id @default(cuid())
+  number      String        @unique // INV-YYYY-0001
+  clientId    String
+  client      Client        @relation(fields: [clientId], references: [id])
+  projectId   String?
+  project     Project?      @relation(fields: [projectId], references: [id])
+  type        InvoiceType
+  status      InvoiceStatus @default(DRAFT)
+  currency    String        @db.Char(3)
+  amountMinor Int
+  taxMinor    Int           @default(0)
+  dueDate     DateTime
+  sentAt      DateTime?
+  paidAt      DateTime?
+  payments    Payment[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  deletedAt   DateTime?
+
+  @@index([status])
+  @@map("invoices")
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  invoiceId       String
+  invoice         Invoice       @relation(fields: [invoiceId], references: [id])
+  provider        String        // "manual", "paynow", "stripe"... (Stage 9)
+  providerRef     String?       // provider's transaction id; unique per provider for idempotency
+  method          PaymentMethod
+  status          PaymentStatus @default(PENDING)
+  currency        String        @db.Char(3)
+  amountMinor     Int
+  receivedAt      DateTime?
+  proofFiles      File[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  @@unique([provider, providerRef])
+  @@map("payments")
+}
+
+// ---------- Communication ----------
+
+model Message {
+  id        String    @id @default(cuid())
+  projectId String
+  project   Project   @relation(fields: [projectId], references: [id])
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id])
+  parentId  String?
+  parent    Message?  @relation("Thread", fields: [parentId], references: [id])
+  replies   Message[] @relation("Thread")
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([projectId])
+  @@map("messages")
+}
+
+model Review {
+  id          String    @id @default(cuid())
+  projectId   String    @unique
+  project     Project   @relation(fields: [projectId], references: [id])
+  clientId    String
+  client      Client    @relation(fields: [clientId], references: [id])
+  rating      Int       // 1-5
+  body        String?
+  approvedForPublicAt DateTime? // only published once the client approves
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@map("reviews")
+}
+
+// ---------- Rates config (the ONLY source of prices) ----------
+
+model Service {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  name        String
+  industry    Industry?
+  description String?
+  active      Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  rates       Rate[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@map("services")
+}
+
+model Rate {
+  id            String      @id @default(cuid())
+  serviceId     String?
+  service       Service?    @relation(fields: [serviceId], references: [id])
+  code          String      @unique
+  name          String
+  kind          RateKind
+  priceUsdMinor Int         // USD is the base currency
+  revisionLimit Int?
+  isPlaceholder Boolean     @default(true) // flagged until real rates are supplied
+  active        Boolean     @default(true)
+  quoteItems    QuoteItem[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
+
+  @@map("rates")
+}
+
+// Business-wide settings: deposit %, quote validity, currencies, tax per country.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+// ---------- Audit ----------
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String   // e.g. "client.created", "quote.sent"
+  entityType String
+  entityId   String
+  meta       Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("activity_log")
+}
