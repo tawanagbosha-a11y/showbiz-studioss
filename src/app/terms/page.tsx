@@ -1,0 +1,31 @@
+import type { Metadata } from "next";
+import { LegalPage } from "@/components/site/LegalPage";
+import { site } from "@/config/site";
+
+export const metadata: Metadata = { title: "Terms of service", alternates: { canonical: "/terms" } };
+
+export default function TermsPage() {
+  return (
+    <LegalPage title="Terms of service" updated="9 December 2026">
+      <p>These terms apply to work done by {site.name} ({site.altName}), {site.address.suburb}, {site.address.city}, {site.address.country}. Registration number: {site.businessRegistration}.</p>
+      <h2>1. Quotes</h2>
+      <p>Every project starts with a written quote based on our published rates. The quote states the price, currency, deposit, timeline, number of included revision rounds and how long it is valid.</p>
+      <h2>2. Deposit</h2>
+      <p>Work begins once the deposit shown on your quote is paid. The deposit reserves studio time. [DEPOSIT REFUND POLICY: to be confirmed.]</p>
+      <h2>3. Revisions</h2>
+      <ul>
+        <li>Each package includes the number of revision rounds stated on your quote.</li>
+        <li>A revision round is one set of consolidated changes to the current design.</li>
+        <li>Extra rounds are charged at the published extra-revision rate, and only after you agree.</li>
+      </ul>
+      <h2>4. Delivery and payment</h2>
+      <p>Previews are shared in your client portal. Final files are released once the balance is paid in full.</p>
+      <h2>5. Ownership</h2>
+      <p>When the final invoice is paid in full, ownership of the final approved artwork transfers to you. Until then it remains ours. Unused concepts stay with us. We may show completed work in our portfolio only with your recorded approval.</p>
+      <h2>6. Your materials</h2>
+      <p>You confirm you have the right to use any logos, photos, fonts or text you send us for your project.</p>
+      <h2>7. Contact</h2>
+      <p>Questions about these terms: WhatsApp {site.phone} or email {site.email}.</p>
+    </LegalPage>
+  );
+}

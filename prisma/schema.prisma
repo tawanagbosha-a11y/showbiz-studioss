@@ -195,6 +195,8 @@ model Enquiry {
   industry  Industry
   country   String        @db.Char(2)
   message   String?
+  services  String[]      // service slugs they're interested in
+  timeline  String?
   source    String?
   status    EnquiryStatus @default(NEW)
   consentAt DateTime?
@@ -481,4 +483,27 @@ model ActivityLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("activity_log")
+}
+
+// ---------- Public portfolio (managed in admin, Stage 7) ----------
+
+model PortfolioItem {
+  id               String    @id @default(cuid())
+  slug             String    @unique
+  title            String
+  clientName       String
+  industry         Industry
+  services         String[]  // service slugs
+  summary          String
+  coverImageKey    String?   // object-storage key or /public path
+  coverAlt         String?
+  published        Boolean   @default(false)
+  clientApprovedAt DateTime? // never publish without the client's recorded approval
+  sortOrder        Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+
+  @@index([published, sortOrder])
+  @@map("portfolio_items")
 }

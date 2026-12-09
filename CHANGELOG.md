@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0] - 2026-12-09 - Stage 3: Public website
+### Added
+- Pages: Home, Services, Sports, Fashion, Corporate, Work, About, Pricing, Contact, Get a Quote, Terms (draft), Privacy (draft), 404.
+- Enquiry / quote-request form: server-validated (Zod), saves to `enquiries` with consent timestamp, honeypot, per-email limit, activity log. Prefills from links (`/quote?industry=SPORTS&service=sports-kits`).
+- Pricing page reads every number from the `rates` and `settings` tables; placeholder rates are flagged on the page.
+- Portfolio from the new `portfolio_items` table: only shows items that are published AND client-approved; otherwise marked placeholder slots.
+- Trust section: process, terms, revisions, file ownership, real contact details.
+- SEO: per-page titles/descriptions/canonicals, Open Graph image, sitemap.xml, robots.txt, Organization + LocalBusiness JSON-LD.
+- Site copy in `src/content/site-content.ts`.
+### Fixed
+- Long placeholder text and long buttons overflowing on 360px phones.
+- Thank-you message now scrolls into view and takes focus after submitting.
+
 ## [0.2.0] - 2026-12-09 - Stage 2: Brand system and design language
 ### Added
 - Design tokens in one file (`src/styles/tokens.css`): colours, fluid type scale, spacing, radius, shadows, motion.

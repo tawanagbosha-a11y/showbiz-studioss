@@ -8,7 +8,7 @@ type Size = "sm" | "md" | "lg";
 const base =
   "inline-flex items-center justify-center gap-2 font-sans font-bold uppercase tracking-[0.08em] " +
   "rounded-xs transition-[transform,box-shadow,background-color,color] duration-200 ease-out-soft " +
-  "disabled:cursor-not-allowed disabled:opacity-50 select-none whitespace-nowrap";
+  "disabled:cursor-not-allowed disabled:opacity-50 select-none text-center text-balance";
 
 const variants: Record<Variant, string> = {
   // electric fill, midnight ink (4.8:1), printed offset shadow on hover

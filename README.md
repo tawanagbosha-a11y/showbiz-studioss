@@ -62,3 +62,9 @@ Logos in `public/brand/`: `logo-ice-knockout` (default, letters show the page bl
 - Section themes: `<Section theme="sports" | "fashion" | "corporate">`. Same blues, different personality.
 - Placeholders (missing photos, email, registration no.) show in **amber** so they can't slip into launch unnoticed.
 - Client components must import UI pieces from their own files, not `@/components/ui` (the index includes server-only Footer).
+
+### Public website (Stage 3)
+- Copy: `src/content/site-content.ts`. Contact details: `src/config/site.ts`.
+- Prices: only from the database (`rates`, `settings`); public reads are cached for an hour and tagged `rates`, `settings`, `portfolio` for instant refresh from admin later.
+- Enquiries land in the `enquiries` table (admin inbox comes in Stage 7; emails in Stage 8).
+- Tested at 360px and 1440px: no horizontal scroll, one H1 per page, WhatsApp link on every page.

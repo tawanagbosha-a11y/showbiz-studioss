@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Montserrat } from "next/font/google";
 import { Footer, Nav, WhatsAppFloat } from "@/components/ui";
+import { siteUrl } from "@/config/seo";
 import { site } from "@/config/site";
 import "./globals.css";
 
@@ -24,6 +25,16 @@ const montserrat = Montserrat({
 export const metadata: Metadata = {
   title: { default: `${site.name} | ${site.altName}`, template: `%s | ${site.name}` },
   description: "Branding, sports kits, fashion lookbooks and social media for brands across Southern Africa.",
+  metadataBase: new URL(siteUrl),
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: site.name,
+    locale: "en_ZW",
+    images: [{ url: "/brand/og-default.png", width: 1200, height: 630, alt: site.name }],
+  },
+  twitter: { card: "summary_large_image" },
+  icons: { icon: "/brand/icon.png", apple: "/brand/icon.png" },
 };
 
 export const viewport: Viewport = {

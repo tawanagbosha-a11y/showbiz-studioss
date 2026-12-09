@@ -71,7 +71,7 @@ export async function Footer() {
 
       <div className="container-site relative z-10 mt-12 flex flex-col gap-2 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:justify-between">
         <p>© {year} {site.name} ({site.altName}). All rights reserved.</p>
-        <p className={isPlaceholder(site.businessRegistration) ? "text-warning" : undefined}>
+        <p className={isPlaceholder(site.businessRegistration) ? "text-warning [overflow-wrap:anywhere]" : undefined}>
           Reg. no. {site.businessRegistration}
         </p>
       </div>
