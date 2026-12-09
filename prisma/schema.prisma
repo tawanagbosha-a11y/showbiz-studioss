@@ -218,6 +218,14 @@ model Quote {
   clientId      String?
   client        Client?     @relation(fields: [clientId], references: [id])
   status        QuoteStatus @default(DRAFT)
+  publicToken   String      @unique // unguessable link for viewing/downloading without login
+  country       String      @db.Char(2)
+  industry      Industry?
+  rush          Boolean     @default(false)
+  revisionLimit Int?
+  depositMinor  Int
+  unpricedServices String[] // chosen services that are "priced on request"
+  notes         String?
   currency      String      @db.Char(3)
   fxRate        Decimal     @db.Decimal(18, 8) // USD -> currency at time of quote
   subtotalMinor Int
@@ -243,10 +251,11 @@ model QuoteItem {
   quote         Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
   rateId        String?
   rate          Rate?   @relation(fields: [rateId], references: [id])
+  code          String  // rate code at time of quote
   description   String  // snapshot, so old quotes never change when rates do
   quantity      Int     @default(1)
-  unitMinor     Int
-  totalMinor    Int
+  unitMinor     Int     // in the quote currency
+  totalMinor    Int     // in the quote currency
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -445,11 +454,16 @@ model Rate {
   service       Service?    @relation(fields: [serviceId], references: [id])
   code          String      @unique
   name          String
+  description   String?
   kind          RateKind
-  priceUsdMinor Int         // USD is the base currency
+  priceUsdMinor Int         // USD is the base currency (flat price)
+  percentBps    Int?        // if set, price = % of the priced subtotal (basis points: 2500 = 25%)
+  allowQuantity Boolean     @default(false)
+  maxQuantity   Int         @default(1)
   revisionLimit Int?
   isPlaceholder Boolean     @default(true) // flagged until real rates are supplied
   active        Boolean     @default(true)
+  sortOrder     Int         @default(0)
   quoteItems    QuoteItem[]
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt

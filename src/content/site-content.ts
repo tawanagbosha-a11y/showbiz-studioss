@@ -22,10 +22,24 @@ export const services: ServiceContent[] = [
   },
   {
     slug: "print",
-    name: "Flyers & Print",
+    name: "Posters, Flyers & Print",
     industry: null,
     short: "Flyers, posters, banners and stationery, set up properly for the printer.",
     includes: ["Print-ready files with bleed", "Digital versions for WhatsApp and social", "Printer liaison on request"],
+  },
+  {
+    slug: "animation",
+    name: "Custom Animations",
+    industry: null,
+    short: "Logo reveals, match-day motion and animated posts that stop the scroll.",
+    includes: ["Logo animation", "Animated social posts and stories", "Match-day and launch motion", "Sized for every platform"],
+  },
+  {
+    slug: "video-editing",
+    name: "Video Editing",
+    industry: null,
+    short: "Your footage cut, coloured and finished into something people watch to the end.",
+    includes: ["Edit and story structure", "Colour grading", "Sound clean-up and music", "Versions for social and screen"],
   },
   {
     slug: "social-content",
@@ -72,7 +86,7 @@ export const trustPoints = [
   },
   {
     title: "Clear terms, in writing",
-    body: "Deposit, timeline and number of revisions are stated on your quote before you pay anything.",
+    body: "Deposit, timeline and number of revisions are stated on your quote before you pay anything. Deposits are non-refundable, and we say so up front.",
   },
   {
     title: "How revisions work",
@@ -111,7 +125,7 @@ export const industryPages: Record<IndustryPage["slug"], IndustryPage> = {
       { title: "Match-day graphics", body: "Fixture, line-up, score and result templates your team can update in minutes." },
       { title: "Sponsor decks", body: "A clear, professional deck showing sponsors exactly where their brand appears and who sees it." },
     ],
-    serviceSlugs: ["sports-kits", "brand-identity", "social-content", "print"],
+    serviceSlugs: ["sports-kits", "brand-identity", "animation", "video-editing", "print", "social-content"],
     cta: "Get a quote for your club",
   },
   fashion: {
@@ -128,7 +142,7 @@ export const industryPages: Record<IndustryPage["slug"], IndustryPage> = {
       { title: "Campaign assets", body: "Launch posts, stories and banners sized for every platform you sell on." },
       { title: "Line sheets", body: "Clean wholesale line sheets buyers can actually order from." },
     ],
-    serviceSlugs: ["fashion-lookbook", "brand-identity", "social-content", "print"],
+    serviceSlugs: ["fashion-lookbook", "brand-identity", "video-editing", "animation", "print", "social-content"],
     cta: "Talk to us about your collection",
   },
   corporate: {
@@ -145,7 +159,7 @@ export const industryPages: Record<IndustryPage["slug"], IndustryPage> = {
       { title: "Template library", body: "On-brand templates your in-house team can use without breaking the guidelines." },
       { title: "Brand refresh", body: "A careful update to your visual system, keeping the equity you've built over the years." },
     ],
-    serviceSlugs: ["corporate-refresh", "social-content", "print"],
+    serviceSlugs: ["corporate-refresh", "social-content", "animation", "video-editing"],
     cta: "Request a social media audit",
   },
 };

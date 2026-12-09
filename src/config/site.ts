@@ -3,10 +3,10 @@
 export const site = {
   name: "Showbiz Studios",
   altName: "Showbiz Creative Agency",
-  phone: "+263784948555", // confirm: same as WhatsApp?
+  phone: "+263784948555", // same number as WhatsApp
   whatsapp: "263784948555", // wa.me format: international, no "+"
   whatsappMessage: "Hi Showbiz Studios, I'd like to talk about a project",
-  email: "[EMAIL]",
+  email: "tawanagbosha@gmail.com",
   address: {
     street: "[STREET]",
     suburb: "Belvedere",
@@ -15,6 +15,7 @@ export const site = {
     countryCode: "ZW",
   },
   socials: "[SOCIAL_HANDLES]",
+  founded: 2023,
   businessRegistration: "[BUSINESS_REGISTRATION_NUMBER]",
 } as const;
 

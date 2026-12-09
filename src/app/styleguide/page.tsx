@@ -154,7 +154,7 @@ export default function StyleguidePage() {
             <Stamp text="MATCH DAY · KITS · CRESTS · GRAPHICS · " center="CLUB" rotate={8} className="text-sky" />
             <Stamp text="LOOKBOOK · EDITORIAL · CAMPAIGN · " center="SS27" rotate={0} className="text-ice" size={112} />
           </div>
-          <p className="mt-4 text-sm text-muted">The founding year on the stamp is a placeholder until you confirm it.</p>
+          
         </Block>
 
         <Block id="cards" title="Cards">

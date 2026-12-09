@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 /** Circular badge/stamp with text running round the edge. Pure SVG, scales crisply. */
 export function Stamp({
-  text = "SHOWBIZ STUDIOS · HARARE · EST. [YEAR] · ",
+  text = "SHOWBIZ STUDIOS · HARARE · EST. 2023 · ",
   center = "SBZ",
   size = 128,
   rotate = -12,

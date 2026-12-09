@@ -7,39 +7,6 @@ import { db } from "@/lib/db";
  * If the database is unreachable the site still renders (empty lists + placeholders).
  */
 
-export type PublicRate = {
-  code: string;
-  name: string;
-  serviceSlug: string | null;
-  priceUsdMinor: number;
-  revisionLimit: number | null;
-  isPlaceholder: boolean;
-};
-
-export async function getPublicRates(): Promise<PublicRate[]> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("rates");
-  try {
-    const rates = await db.rate.findMany({
-      where: { active: true, deletedAt: null },
-      include: { service: { select: { slug: true } } },
-      orderBy: [{ service: { sortOrder: "asc" } }, { priceUsdMinor: "asc" }],
-    });
-    return rates.map((r) => ({
-      code: r.code,
-      name: r.name,
-      serviceSlug: r.service?.slug ?? null,
-      priceUsdMinor: r.priceUsdMinor,
-      revisionLimit: r.revisionLimit,
-      isPlaceholder: r.isPlaceholder,
-    }));
-  } catch (e) {
-    console.error("getPublicRates failed", e);
-    return [];
-  }
-}
-
 export async function getPublicSetting<T>(key: string, fallback: T): Promise<T> {
   "use cache";
   cacheLife("hours");

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Badge } from "@/components/ui/Stamp";
 import { GrainImage } from "@/components/ui/GrainImage";
 import { Section } from "@/components/ui/Section";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -24,7 +23,7 @@ export default function AboutPage() {
     <>
       <PageHero
         eyebrow="About"
-        title="A Harare studio with a long view."
+        title="Started at home. Built for the spotlight."
         intro="Showbiz Studios, also known as Showbiz Creative Agency, designs brands for sports clubs, fashion labels and established companies. We're based in Belvedere, Harare, and work with clients across Southern Africa."
         stamp={{ text: "SHOWBIZ STUDIOS · BELVEDERE · HARARE · ", center: "SBZ" }}
       />
@@ -33,13 +32,16 @@ export default function AboutPage() {
         <div className="grid gap-10 md:grid-cols-[1fr_1.2fr]">
           <GrainImage alt="" ratio="4/5" placeholderLabel="Founder / studio photo" />
           <div>
-            <SectionHeader id="story-title" eyebrow="Our story" title="Why we started." />
-            <div className="flex flex-col gap-4 rounded-sm border-2 border-dashed border-warning p-6">
-              <Badge tone="placeholder">Placeholder: your story</Badge>
-              <p className="text-muted">
-                Replace this with your own words: who founded Showbiz, when, and why. Two or three short paragraphs is plenty.
-                Mention the founding year so the stamp can show it too.
+            <SectionHeader id="story-title" eyebrow="Our story · Est. 2023" title="Why I started." />
+            <div className="flex max-w-[56ch] flex-col gap-5 text-lead text-mist">
+              <p>
+                Showbiz Studios started in <strong className="text-ice">2023</strong>, in my family home, out of pure passion for design.
               </p>
+              <p className="text-muted">
+                No big office and no shortcuts. Just the belief that clubs, labels and businesses here deserve branding that
+                looks as good as anything in the world, and the work ethic to deliver it.
+              </p>
+              <p className="font-display text-h3 italic text-sky">I&apos;m built for this.</p>
             </div>
           </div>
         </div>

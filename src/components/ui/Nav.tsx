@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { mainNav } from "@/config/navigation";
 import { Button } from "./Button";
 import { Logo } from "./Logo";
@@ -32,7 +33,11 @@ export function Nav() {
           <Button href="/quote" size="sm" className="hidden sm:inline-flex">
             Get a quote
           </Button>
-          <MobileMenu />
+          <Suspense
+            fallback={<span aria-hidden className="grid h-11 w-11 rounded-xs border-2 border-line lg:hidden" />}
+          >
+            <MobileMenu />
+          </Suspense>
         </div>
       </nav>
     </header>

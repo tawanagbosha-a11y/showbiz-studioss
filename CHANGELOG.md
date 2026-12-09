@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.0] - 2026-12-09 - Stage 4: Rates engine and quote calculator
+### Added
+- Real rates: logo $500, poster $100 (each), custom animation $200 (each), video editing $5,000. Other services "priced on request".
+- Business terms: 50% non-refundable deposit, quotes valid 3 days, reply within 1 working day.
+- Pricing engine (`src/lib/pricing/engine.ts`): one pure function used by the browser (live preview) and the server (the only price saved). Flat or % prices, quantities, add-ons, rush fee, tax per country, multi-currency (USD base + ZAR, BWP, ZMW, NAD, ZWG, MZN, extendable).
+- Quote wizard at /quote: industry → services (with quantities) → timeline → details, live total in the visitor's currency (guessed from browser language / hosting geo headers).
+- Saved quotes: numbered Q-YYYY-0001, private link `/quote/<token>`, validity from settings, A4 PDF download, "Accept on WhatsApp".
+- Admin at /admin/rates (temporary password login): edit prices, add prices/packages/add-ons/rush fees, services, deposit %, quote validity, exchange rates, country currency and tax. Every change audit-logged and live instantly.
+- 31 new tests (37 total): pricing logic, tampering, rounding, quote creation against the database.
+### Changed
+- About page: real founding story (2023, family home). Stamp shows EST. 2023. Email added.
+- Terms read deposit % and validity from settings.
+### Fixed
+- Phone menu on dynamic pages; poster row layout on phones.
+
 ## [0.3.0] - 2026-12-09 - Stage 3: Public website
 ### Added
 - Pages: Home, Services, Sports, Fashion, Corporate, Work, About, Pricing, Contact, Get a Quote, Terms (draft), Privacy (draft), 404.

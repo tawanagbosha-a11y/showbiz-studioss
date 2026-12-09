@@ -1,6 +1,6 @@
 {
   "name": "showbiz-studios",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -16,8 +16,10 @@
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "next": "16.5.1",
+    "pdf-lib": "^1.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

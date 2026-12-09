@@ -68,3 +68,11 @@ Logos in `public/brand/`: `logo-ice-knockout` (default, letters show the page bl
 - Prices: only from the database (`rates`, `settings`); public reads are cached for an hour and tagged `rates`, `settings`, `portfolio` for instant refresh from admin later.
 - Enquiries land in the `enquiries` table (admin inbox comes in Stage 7; emails in Stage 8).
 - Tested at 360px and 1440px: no horizontal scroll, one H1 per page, WhatsApp link on every page.
+
+### Rates & quotes (Stage 4)
+- **Edit prices at `/admin/rates`.** Set `ADMIN_USER` and `ADMIN_PASSWORD` (12+ chars) in `.env`; without them admin stays locked. Temporary until Stage 7 (accounts + 2FA).
+- Engine: `src/lib/pricing/engine.ts` (tests in `tests/pricing.test.ts`). The browser only sends *what* was chosen; the server reprices from the database.
+- Exchange rates and tax are **placeholders** until you set them in admin (flagged to clients as provisional).
+- A service with no active price shows as "priced on request"; requests for those become enquiries.
+- Quotes: `/quote/<token>` (private link) and `/quote/<token>/pdf`.
+- Database changes: never run `prisma migrate reset` on real data. Generate migrations with `prisma migrate dev` (interactive) or `prisma migrate diff`.
