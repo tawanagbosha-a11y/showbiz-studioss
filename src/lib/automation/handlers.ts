@@ -277,16 +277,62 @@ const invoiceReminder: Handler = async (job, db) => {
   if (inv.status === "VOID" || inv.status === "PAID" || due <= 0) return skip("paid or voided");
   if (!isOverdue(inv)) return skip("not overdue");
   const vars = { name: first(inv.client.name), number: inv.number, amount: formatMoney(due, inv.currency), date: longDate.format(inv.dueDate) };
-  const m = await automatedEmail(`invoiceReminder${step}` as "invoiceReminder1", vars, { button: { url: `${siteUrl}/portal/billing`, label: "View invoice" }, whatsapp: true });
+  const m = await automatedEmail(`invoiceReminder${step}` as "invoiceReminder1", vars, { button: { url: `${siteUrl}/portal/pay/${inv.number}`, label: "View and pay" }, whatsapp: true });
   const r = await mail(inv.client.email, m, "invoiceReminder", job.dedupeKey);
   const to = inv.client.whatsapp ?? inv.client.phone;
   if (to) {
     await queueWhatsApp(db, {
       dedupeKey: `wa:${job.dedupeKey}`, to, context: "invoice.reminder", label: `${inv.client.clientId} ${inv.client.name} · ${inv.number} (reminder ${step})`, clientId: inv.clientId,
-      body: `Hi ${vars.name}, a ${step === 1 ? "friendly " : ""}reminder from Showbiz Studios: invoice ${inv.number} for ${vars.amount} was due ${vars.date}. Details: ${siteUrl}/portal/billing`,
+      body: `Hi ${vars.name}, a ${step === 1 ? "friendly " : ""}reminder from Showbiz Studios: invoice ${inv.number} for ${vars.amount} was due ${vars.date}. Pay here (EcoCash, OneMoney or card): ${siteUrl}/portal/pay/${inv.number}`,
     });
   }
   return done(`${r} (reminder ${step})`);
+};
+
+// ---------- Payments (Stage 9) ----------
+
+const METHOD_LABEL: Record<string, string> = { CARD: "card", MOBILE_MONEY: "mobile money", BANK_TRANSFER: "bank transfer", CASH: "cash", OTHER: "other" };
+
+const paymentReceipt: Handler = async (job, db) => {
+  const { paymentId } = p<{ paymentId: string }>(job);
+  const pay = await db.payment.findUnique({ where: { id: paymentId }, include: { invoice: { include: { client: true, project: true } } } });
+  if (!pay || pay.status !== "SUCCEEDED" || !pay.receiptNumber) return skip("not a confirmed payment");
+  const inv = pay.invoice;
+  const amount = formatMoney(pay.amountMinor, pay.currency);
+  const lines = [
+    `Paid by ${METHOD_LABEL[pay.method]}${pay.feeMinor ? ` (plus ${formatMoney(pay.feeMinor, pay.currency)} payment fee)` : ""} on ${longDate.format(pay.receivedAt ?? pay.createdAt)}.`,
+    inv.project?.status === "PAID" ? `Everything on ${inv.project.title} is paid: your final files are unlocked in the portal.` : "",
+  ].filter(Boolean);
+  const m = await automatedEmail("paymentReceipt", { name: first(inv.client.name), number: inv.number, amount, receipt: pay.receiptNumber }, {
+    lines, button: { url: `${siteUrl}/portal/receipts/${pay.receiptNumber}/pdf`, label: "Download receipt (PDF)" },
+  });
+  const r = await mail(inv.client.email, m, "paymentReceipt", job.dedupeKey);
+  // The studio already knows about payments it recorded itself
+  if (pay.provider !== "manual") {
+    await notifyStudio(job.dedupeKey, `Payment received: ${amount}`, `${inv.client.clientId} ${inv.client.name}`,
+      [`${inv.number} · ${pay.provider === "proof" ? "proof approved" : `online (${pay.provider})`} · receipt ${pay.receiptNumber}`], "/admin/invoices");
+  }
+  return done(r);
+};
+
+const proofNotify: Handler = async (job, db) => {
+  const { paymentId } = p<{ paymentId: string }>(job);
+  const pay = await db.payment.findUnique({ where: { id: paymentId }, include: { invoice: { include: { client: true } } } });
+  if (!pay || pay.status !== "PENDING") return skip("already checked");
+  const c = pay.invoice.client;
+  return done(await notifyStudio(job.dedupeKey, "Proof of payment to check", `${c.clientId} ${c.name}`,
+    [`${formatMoney(pay.amountMinor, pay.currency)} by ${METHOD_LABEL[pay.method]} for ${pay.invoice.number}${pay.reference ? ` · ref ${pay.reference}` : ""}`, "Approve or reject it on the Invoices page."], "/admin/invoices"));
+};
+
+const proofRejected: Handler = async (job, db) => {
+  const { paymentId } = p<{ paymentId: string }>(job);
+  const pay = await db.payment.findUnique({ where: { id: paymentId }, include: { invoice: { include: { client: true } } } });
+  if (!pay || pay.status !== "FAILED") return skip("not rejected");
+  const c = pay.invoice.client;
+  const m = await automatedEmail("proofRejected", { name: first(c.name), number: pay.invoice.number, amount: formatMoney(pay.amountMinor, pay.currency), reason: pay.note ?? "" }, {
+    button: { url: `${siteUrl}/portal/billing`, label: "Open my invoices" }, whatsapp: true,
+  });
+  return done(await mail(c.email, m, "proofRejected", job.dedupeKey));
 };
 
 // ---------- 9. Weekly digest ----------
@@ -313,6 +359,9 @@ export const HANDLERS: Record<string, Handler> = {
   "review.request": reviewRequest,
   "invoice.reminder": invoiceReminder,
   "digest.weekly": weeklyDigest,
+  "payment.receipt": paymentReceipt,
+  "payment.proof_notify": proofNotify,
+  "payment.proof_rejected": proofRejected,
 };
 
 export const JOB_LABEL: Record<string, string> = {
@@ -329,4 +378,7 @@ export const JOB_LABEL: Record<string, string> = {
   "review.request": "Review request",
   "invoice.reminder": "Invoice reminder",
   "digest.weekly": "Weekly digest",
+  "payment.receipt": "Payment receipt",
+  "payment.proof_notify": "Tell studio: proof to check",
+  "payment.proof_rejected": "Proof not accepted: tell client",
 };

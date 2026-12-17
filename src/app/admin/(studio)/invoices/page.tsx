@@ -10,7 +10,7 @@ import { invoiceTotals } from "@/lib/portal/billing";
 import { formatMoney } from "@/lib/money";
 import { AdminForm } from "../AdminForm";
 import { ClientRef, Empty, fmtDate, isoDate, Loading, PageTitle, Panel, StatusBadge } from "../ui";
-import { createInvoiceAction, markPaidAction, sendInvoiceAction, voidInvoiceAction } from "./actions";
+import { createInvoiceAction, markPaidAction, reviewProofAction, sendInvoiceAction, voidInvoiceAction } from "./actions";
 
 const SHOW: Record<string, { label: string; statuses?: InvoiceStatus[] }> = {
   open: { label: "Open", statuses: ["DRAFT", "SENT", "OVERDUE"] },
@@ -19,6 +19,7 @@ const SHOW: Record<string, { label: string; statuses?: InvoiceStatus[] }> = {
   all: { label: "All" },
 };
 const METHODS = [{ value: "BANK_TRANSFER", label: "Bank transfer" }, { value: "MOBILE_MONEY", label: "Mobile money (EcoCash…)" }, { value: "CASH", label: "Cash" }, { value: "CARD", label: "Card" }, { value: "OTHER", label: "Other" }];
+const PROVIDER: Record<string, string> = { manual: "recorded by you", proof: "client proof", paynow: "Paynow" };
 const field = "rounded-xs border-2 border-line bg-navy px-3 py-2 text-base text-mist";
 
 async function Invoices({ searchParams }: { searchParams: PageProps<"/admin/invoices">["searchParams"] }) {
@@ -35,13 +36,17 @@ async function Invoices({ searchParams }: { searchParams: PageProps<"/admin/invo
   ];
   const now = new Date();
   const today = isoDate(now);
-  const [invoices, clients, projects] = await Promise.all([
+  const [invoices, clients, projects, proofs] = await Promise.all([
     db.invoice.findMany({
       where, orderBy: { createdAt: "desc" }, take: 200,
       include: { client: { select: { clientId: true, name: true } }, project: { select: { code: true } }, payments: { where: { deletedAt: null }, orderBy: { createdAt: "asc" } } },
     }),
     db.client.findMany({ where: { deletedAt: null }, orderBy: { name: "asc" }, select: { id: true, clientId: true, name: true, currency: true } }),
     db.project.findMany({ where: { deletedAt: null, status: { not: "CANCELLED" } }, orderBy: { createdAt: "desc" }, select: { id: true, code: true, title: true, client: { select: { clientId: true } } } }),
+    db.payment.findMany({
+      where: { provider: "proof", status: "PENDING", deletedAt: null }, orderBy: { createdAt: "asc" },
+      include: { proofFiles: { where: { deletedAt: null } }, invoice: { include: { client: { select: { clientId: true, name: true } }, payments: { where: { deletedAt: null } } } } },
+    }),
   ]);
 
   return (
@@ -59,6 +64,37 @@ async function Invoices({ searchParams }: { searchParams: PageProps<"/admin/invo
           <button className="rounded-xs bg-electric px-4 py-2.5 text-sm font-bold uppercase tracking-widest text-midnight">Go</button>
         </form>
       </div>
+
+      {proofs.length > 0 && (
+        <Panel title={`Proof of payment to check (${proofs.length})`} intro="Clients who paid by transfer sent these. Check the money arrived, then approve (it counts as paid and a receipt goes out) or reject with a reason.">
+          <ul className="flex flex-col gap-4">
+            {proofs.map((p) => (
+              <li key={p.id} className="rounded-sm border border-electric/60 p-4">
+                <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                  <strong className="text-ice">{formatMoney(p.amountMinor, p.currency)}</strong>
+                  <span className="font-mono text-sky">{p.invoice.number}</span>
+                  <ClientRef clientId={p.invoice.client.clientId} name={p.invoice.client.name} />
+                  <span className="text-muted">{p.method.replace("_", " ").toLowerCase()}{p.reference && ` · ref ${p.reference}`} · sent {fmtDate.format(p.createdAt)}</span>
+                  <span className="text-muted">· still due {formatMoney(invoiceTotals({ ...p.invoice, payments: p.invoice.payments.filter((x) => x.id !== p.id) }).due, p.currency)}</span>
+                </p>
+                <p className="mt-2 flex flex-wrap gap-3 text-sm">
+                  {p.proofFiles.map((f) => <a key={f.id} href={`/admin/invoices/proof/${f.id}`} target="_blank" rel="noopener" className="font-semibold text-sky underline">View proof: {f.filename}</a>)}
+                </p>
+                <div className="mt-3 flex flex-wrap items-start gap-4">
+                  <AdminForm action={reviewProofAction} submit="Approve: money received"><input type="hidden" name="paymentId" value={p.id} /><input type="hidden" name="decision" value="approve" /></AdminForm>
+                  <details className="min-w-0 flex-1 basis-64">
+                    <summary className="cursor-pointer py-1.5 text-sm font-bold text-sky">Reject…</summary>
+                    <AdminForm action={reviewProofAction} submit="Reject and tell the client" className="mt-3">
+                      <input type="hidden" name="paymentId" value={p.id} /><input type="hidden" name="decision" value="reject" />
+                      <Input label="Reason (sent to the client)" name="reason" required placeholder="e.g. no matching transfer in our account yet" />
+                    </AdminForm>
+                  </details>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
       {invoices.length === 0 ? <Empty>No invoices here.</Empty> : (
         <ul className="flex flex-col gap-3">
@@ -83,7 +119,14 @@ async function Invoices({ searchParams }: { searchParams: PageProps<"/admin/invo
                 </p>
                 {i.payments.length > 0 && (
                   <ul className="mt-1 text-xs text-muted">
-                    {i.payments.map((p) => <li key={p.id}>{p.receivedAt ? fmtDate.format(p.receivedAt) : "—"} · {formatMoney(p.amountMinor, p.currency)} · {p.method.replace("_", " ").toLowerCase()} · {p.status.toLowerCase()}{p.providerRef && ` · ref ${p.providerRef}`}</li>)}
+                    {i.payments.filter((p) => p.status !== "FAILED" || p.provider === "proof").map((p) => (
+                      <li key={p.id}>
+                        {fmtDate.format(p.receivedAt ?? p.createdAt)} · {formatMoney(p.amountMinor, p.currency)}{p.feeMinor > 0 && ` (+${formatMoney(p.feeMinor, p.currency)} fee)`} · {p.method.replace("_", " ").toLowerCase()} · {PROVIDER[p.provider] ?? p.provider} · {p.status === "PENDING" ? (p.provider === "proof" ? "proof to check" : "waiting for Paynow") : p.status.toLowerCase()}
+                        {(p.providerRef || p.reference) && ` · ref ${p.providerRef ?? p.reference}`}
+                        {p.note && ` · ${p.note}`}
+                        {p.receiptNumber && <> · <a href={`/admin/receipts/${p.receiptNumber}/pdf`} className="text-sky underline">{p.receiptNumber}</a></>}
+                      </li>
+                    ))}
                   </ul>
                 )}
                 {i.status !== "VOID" && (
@@ -101,6 +144,9 @@ async function Invoices({ searchParams }: { searchParams: PageProps<"/admin/invo
                             <Input label={`Amount (${i.currency})`} name="amount" inputMode="decimal" defaultValue={(t.due / 100).toFixed(2)} hint="Lower it for a part payment" />
                             <Input label="Date received" name="receivedAt" type="date" required defaultValue={today} />
                             <Input label="Reference" name="reference" hint="Bank or EcoCash reference" />
+                            <label className="flex flex-col gap-2 text-sm font-semibold text-ice sm:col-span-2">Proof of payment (optional)
+                              <input type="file" name="proof" accept=".jpg,.jpeg,.png,.webp,.pdf" className="text-sm text-muted file:mr-3 file:rounded-xs file:border-0 file:bg-electric file:px-3 file:py-1.5 file:font-bold file:text-midnight" />
+                            </label>
                           </div>
                         </AdminForm>
                       </details>
@@ -147,7 +193,7 @@ async function Invoices({ searchParams }: { searchParams: PageProps<"/admin/invo
 export default function InvoicesPage(props: PageProps<"/admin/invoices">) {
   return (
     <Section tone="navy">
-      <PageTitle title="Invoices" intro="Create, send and mark invoices paid. Recording a deposit moves the project to Deposit paid; clearing everything on a delivered project unlocks the final files." />
+      <PageTitle title="Invoices" intro="Create, send and mark invoices paid. Every confirmed payment gets a numbered PDF receipt, emailed to the client. Recording a deposit moves the project to Deposit paid; clearing everything on a delivered project unlocks the final files." />
       <Suspense fallback={<Loading />}><Invoices searchParams={props.searchParams} /></Suspense>
     </Section>
   );

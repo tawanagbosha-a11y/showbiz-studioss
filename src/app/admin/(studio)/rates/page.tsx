@@ -6,7 +6,10 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin/session";
 import { AdminForm } from "../AdminForm";
-import { createRate, saveBusinessTerms, saveCountry, saveCurrency, saveService, updateRate } from "./actions";
+import { formatMoney } from "@/lib/money";
+import { onlineProvider } from "@/lib/payments/online";
+import { loadPaymentSettings, withFee } from "@/lib/payments/settings";
+import { createRate, savePaymentFees, saveBusinessTerms, saveCountry, saveCurrency, saveService, updateRate } from "./actions";
 
 const kinds = [
   { value: "BASE", label: "Service price" },
@@ -48,11 +51,13 @@ function RateFields({ r }: { r?: { name: string; description: string | null; pri
 
 async function RatesAdmin() {
   await requireAdmin();
-  const [rates, services, settings] = await Promise.all([
+  const [rates, services, settings, pay] = await Promise.all([
     db.rate.findMany({ where: { deletedAt: null }, include: { service: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     db.service.findMany({ where: { deletedAt: null }, orderBy: { sortOrder: "asc" } }),
     db.setting.findMany(),
+    loadPaymentSettings(db),
   ]);
+  const provider = onlineProvider();
   const s = Object.fromEntries(settings.map((x) => [x.key, x.value])) as Record<string, unknown>;
   const currencies = (s.currencies ?? {}) as Record<string, { rate: number; placeholder: boolean }>;
   const countryCurrency = (s.countryCurrency ?? {}) as Record<string, string>;
@@ -68,6 +73,19 @@ async function RatesAdmin() {
             <Input label="Deposit (%)" name="depositPercent" inputMode="numeric" defaultValue={String(s.depositPercent ?? 50)} />
             <Input label="Quote valid for (days)" name="quoteValidityDays" inputMode="numeric" defaultValue={String(s.quoteValidityDays ?? 3)} />
           </div>
+        </AdminForm>
+      </Panel>
+
+      <Panel title="Online payment fees" intro={`Paynow's charge per payment (check your merchant agreement). ${provider ? `Online payments are ON (Paynow, ${provider.currencies.join("/")}).` : "Online payments are OFF until the Paynow keys are added on the server (see README)."}`}>
+        <AdminForm action={savePaymentFees} className="max-w-2xl">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="EcoCash / OneMoney fee (%)" name="mobilePct" inputMode="decimal" defaultValue={String(pay.mobile.bps / 100)} />
+            <Input label="Mobile fixed fee (USD)" name="mobileFixed" inputMode="decimal" defaultValue={usd(pay.mobile.fixedMinor)} />
+            <Input label="Card fee (%)" name="cardPct" inputMode="decimal" defaultValue={String(pay.card.bps / 100)} />
+            <Input label="Card fixed fee (USD)" name="cardFixed" inputMode="decimal" defaultValue={usd(pay.card.fixedMinor)} />
+            <Checkbox name="clientPaysFee" defaultChecked={pay.clientPaysFee} label="Client pays the fee (added on top at checkout, so you receive the full invoice)" className="sm:col-span-2" />
+          </div>
+          <p className="text-sm text-muted">Example: a $250 deposit by EcoCash costs the client {formatMoney(withFee(25_000, pay, "mobile").totalMinor, "USD")}; by card {formatMoney(withFee(25_000, pay, "card").totalMinor, "USD")}.</p>
         </AdminForm>
       </Panel>
 

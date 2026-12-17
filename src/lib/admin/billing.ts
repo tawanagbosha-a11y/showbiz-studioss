@@ -50,14 +50,75 @@ export async function markInvoiceSent(db: PrismaClient, id: string, now = new Da
   return db.invoice.update({ where: { id }, data: { status: inv.status === "DRAFT" ? "SENT" : inv.status, sentAt: inv.sentAt ?? now } });
 }
 
+type Tx = Parameters<Parameters<PrismaClient["$transaction"]>[0]>[0];
+export type Settled = { paymentId: string; invoiceId: string; projectId: string | null; fullyPaid: boolean; projectStatus: string | null; receiptNumber: string | null };
+
 /**
- * Records money received by hand (cash, bank transfer, EcoCash...). Online payments arrive in Stage 9.
- * Marks the invoice PAID once fully covered, then moves the project along:
- * deposit cleared → DEPOSIT_PAID; everything billed (incl. a balance invoice) cleared on a delivered project → PAID.
+ * After a payment is SUCCEEDED (inside the same transaction): marks the invoice PAID once covered,
+ * then moves the project along: deposit cleared → DEPOSIT_PAID; everything billed (incl. a balance
+ * invoice) cleared on a delivered project → PAID (final files unlock).
  */
+export async function applyPaymentToInvoice(tx: Tx, invoiceId: string, now: Date) {
+  const inv = await tx.invoice.findUniqueOrThrow({ where: { id: invoiceId }, include: { payments: { where: live } } });
+  const { due } = invoiceTotals({ ...inv, status: inv.status === "PAID" ? "SENT" : inv.status });
+  const fullyPaid = due <= 0;
+  if (inv.status !== "PAID" && inv.status !== "VOID") {
+    await tx.invoice.update({
+      where: { id: inv.id },
+      data: fullyPaid ? { status: "PAID", paidAt: now, sentAt: inv.sentAt ?? now } : { status: inv.status === "DRAFT" ? "SENT" : inv.status, sentAt: inv.sentAt ?? now },
+    });
+  }
+  let projectStatus: string | null = null;
+  if (inv.projectId) {
+    const project = await tx.project.findUniqueOrThrow({
+      where: { id: inv.projectId },
+      include: { invoices: { where: live, select: { id: true, type: true, status: true, amountMinor: true, taxMinor: true, currency: true, payments: { where: live, select: { status: true, amountMinor: true } } } } },
+    });
+    if (fullyPaid && inv.type === "DEPOSIT" && project.status === "AWAITING_DEPOSIT") projectStatus = "DEPOSIT_PAID";
+    else if (project.status === "DELIVERED" && finalsUnlocked(project.status, project.invoices)) projectStatus = "PAID";
+    if (projectStatus) await tx.project.update({ where: { id: project.id }, data: { status: projectStatus as "DEPOSIT_PAID" | "PAID" } });
+  }
+  return { fullyPaid, projectStatus, projectId: inv.projectId };
+}
+
+/** Receipt email, deposit → brief request, studio note: queued once each. */
+export async function afterPayment(db: PrismaClient, r: Settled) {
+  await emit(db, { type: "payment.received", paymentId: r.paymentId });
+  if (r.projectStatus === "DEPOSIT_PAID" && r.projectId) await emit(db, { type: "deposit.paid", projectId: r.projectId, invoiceId: r.invoiceId });
+}
+
+/**
+ * Turns a PENDING payment (online, or a client's proof of payment) into SUCCEEDED, exactly once:
+ * a second webhook, poll or double click finds it already done and changes nothing.
+ */
+export async function confirmPayment(
+  db: PrismaClient, paymentId: string,
+  o: { providerRef?: string | null; verifiedById?: string; receivedAt?: Date; amountMinor?: number } = {},
+): Promise<Settled | null> {
+  const now = new Date();
+  const r = await db.$transaction(async (tx) => {
+    const { count } = await tx.payment.updateMany({
+      where: { id: paymentId, status: "PENDING", deletedAt: null },
+      data: {
+        status: "SUCCEEDED", receivedAt: o.receivedAt ?? now, providerRef: o.providerRef ?? undefined,
+        verifiedById: o.verifiedById, verifiedAt: o.verifiedById ? now : undefined,
+        ...(o.amountMinor ? { amountMinor: o.amountMinor } : {}),
+      },
+    });
+    if (count !== 1) return null;
+    const receiptNumber = await nextSequenceId(tx, "receipt", now);
+    const pay = await tx.payment.update({ where: { id: paymentId }, data: { receiptNumber } });
+    const a = await applyPaymentToInvoice(tx, pay.invoiceId, now);
+    return { paymentId, invoiceId: pay.invoiceId, receiptNumber, ...a };
+  });
+  if (r) await afterPayment(db, r);
+  return r;
+}
+
+/** Records money received by hand (cash, bank transfer, EcoCash send-money...), optionally with proof attached. */
 export async function recordPayment(
   db: PrismaClient,
-  p: { invoiceId: string; method: PaymentMethod; amountMinor?: number; reference?: string | null; receivedAt?: Date },
+  p: { invoiceId: string; method: PaymentMethod; amountMinor?: number; reference?: string | null; receivedAt?: Date; recordedById?: string },
 ) {
   const now = p.receivedAt ?? new Date();
   const r = await db.$transaction(async (tx) => {
@@ -70,31 +131,18 @@ export async function recordPayment(
     if (amount <= 0) throw new BillingError("Amount must be more than zero.");
     if (amount > due) throw new BillingError("That's more than what's due on this invoice.");
 
+    const receiptNumber = await nextSequenceId(tx, "receipt", now);
     const payment = await tx.payment.create({
-      data: { invoiceId: inv.id, provider: "manual", providerRef: p.reference || null, method: p.method, status: "SUCCEEDED", currency: inv.currency, amountMinor: amount, receivedAt: now },
+      data: {
+        invoiceId: inv.id, provider: "manual", reference: p.reference || null, method: p.method, status: "SUCCEEDED",
+        currency: inv.currency, amountMinor: amount, receivedAt: now, receiptNumber,
+        verifiedById: p.recordedById, verifiedAt: p.recordedById ? new Date() : null,
+      },
     });
-    const fullyPaid = amount >= due;
-    await tx.invoice.update({
-      where: { id: inv.id },
-      data: fullyPaid ? { status: "PAID", paidAt: now, sentAt: inv.sentAt ?? now } : { status: inv.status === "DRAFT" ? "SENT" : inv.status, sentAt: inv.sentAt ?? now },
-    });
-
-    let projectStatus: string | null = null;
-    if (inv.projectId) {
-      const project = await tx.project.findUniqueOrThrow({
-        where: { id: inv.projectId },
-        include: { invoices: { where: live, select: { id: true, type: true, status: true, amountMinor: true, taxMinor: true, currency: true, payments: { where: live, select: { status: true, amountMinor: true } } } } },
-      });
-      if (fullyPaid && inv.type === "DEPOSIT" && project.status === "AWAITING_DEPOSIT") projectStatus = "DEPOSIT_PAID";
-      else if (project.status === "DELIVERED" && finalsUnlocked(project.status, project.invoices)) projectStatus = "PAID";
-      if (projectStatus) await tx.project.update({ where: { id: project.id }, data: { status: projectStatus as "DEPOSIT_PAID" | "PAID" } });
-    }
-    return { payment, fullyPaid, projectStatus, invoice: inv };
+    const a = await applyPaymentToInvoice(tx, inv.id, now);
+    return { payment, invoice: inv, ...a, settled: { paymentId: payment.id, invoiceId: inv.id, receiptNumber, ...a } satisfies Settled };
   });
-  // Deposit cleared: brief form to the client, note to the studio (queued, retried, once per project)
-  if (r.projectStatus === "DEPOSIT_PAID" && r.invoice.projectId) {
-    await emit(db, { type: "deposit.paid", projectId: r.invoice.projectId, invoiceId: r.invoice.id });
-  }
+  await afterPayment(db, r.settled);
   return r;
 }
 

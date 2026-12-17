@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.0] - 2026-12-17 - Stage 9: Payments
+### Added
+- One payment provider interface, with Paynow (Zimbabwe) behind it: EcoCash/OneMoney push to the phone, plus Visa/Mastercard on Paynow's hosted page.
+- Portal Pay page per invoice, a live status page, and a payment history with receipts.
+- Proof-of-payment upload for bank transfer/cash, with admin Approve / Reject (reason emailed to the client).
+- PDF receipts (RCT numbers) for every confirmed payment, emailed and downloadable.
+- Client-pays fee (editable in Rates), shown before paying.
+- Verified, idempotent Paynow webhook (hash check, then a re-check with Paynow), pending payments re-checked by the job runner.
+- Admin can attach a proof file when marking an invoice paid.
+- 13 new tests (146 total).
+### Changed
+- Invoice emails and reminders link straight to the Pay page.
+
 ## [0.8.0] - 2026-12-17 - Stage 8: Automation
 ### Added
 - Postgres job queue (no paid service): unique keys, safe parallel workers, retries with backoff, failed-job view with Retry/Cancel.

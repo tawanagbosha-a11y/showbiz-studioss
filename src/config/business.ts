@@ -51,7 +51,8 @@ export const addressLine = (b: Business) =>
 export type EmailTemplateKey =
   | "welcome" | "loginLink" | "resetPassword" | "invoice" | "studioReply"
   | "enquiryReceived" | "quoteReminder" | "quoteExpired" | "briefRequest" | "stageChanged" | "revisionOffer"
-  | "reviewRequest" | "invoiceReminder1" | "invoiceReminder2" | "invoiceReminder3" | "weeklyDigest";
+  | "reviewRequest" | "invoiceReminder1" | "invoiceReminder2" | "invoiceReminder3" | "weeklyDigest"
+  | "paymentReceipt" | "proofRejected";
 export type EmailTemplateText = { subject: string; intro: string };
 
 /** {name}, {clientId}, {number}, {amount}, {project} are filled in when the email is sent. */
@@ -71,6 +72,8 @@ export const DEFAULT_EMAIL_TEXT: Record<EmailTemplateKey, EmailTemplateText & { 
   invoiceReminder1: { label: "Invoice reminder 1 (friendly)", vars: "{name} {number} {amount} {date}", subject: "Friendly reminder: invoice {number}", intro: "Hi {name}, just a friendly reminder that invoice {number} for {amount} was due on {date}. If you've already paid, thank you, and please ignore this." },
   invoiceReminder2: { label: "Invoice reminder 2", vars: "{name} {number} {amount} {date}", subject: "Invoice {number} is overdue", intro: "Hi {name}, invoice {number} for {amount} is now overdue (due {date}). Could you let us know when we can expect payment?" },
   invoiceReminder3: { label: "Invoice reminder 3 (final)", vars: "{name} {number} {amount} {date}", subject: "Final reminder: invoice {number}", intro: "Hi {name}, this is our final reminder about invoice {number} for {amount}, due {date}. Please pay or get in touch this week so we can keep your project moving." },
+  paymentReceipt: { label: "Payment receipt", vars: "{name} {number} {amount} {receipt}", subject: "Payment received: {amount} for {number}", intro: "Hi {name}, thank you! We've received {amount} for invoice {number}. Your receipt {receipt} is attached in your client portal." },
+  proofRejected: { label: "Proof of payment not accepted", vars: "{name} {number} {amount} {reason}", subject: "About your payment for {number}", intro: "Hi {name}, we couldn't match the proof of payment you sent for {amount} on invoice {number}: {reason}. Please check and send it again, or WhatsApp us." },
   weeklyDigest: { label: "Weekly digest (to you)", vars: "{week}", subject: "Showbiz Studios: your week ({week})", intro: "Here's your weekly round-up." },
 };
 

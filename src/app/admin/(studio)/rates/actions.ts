@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { adminAction, type AdminResult } from "@/lib/admin/action";
+import { paymentSettingsSchema } from "@/lib/payments/settings";
 
 export type { AdminResult } from "@/lib/admin/action";
 
@@ -131,5 +132,21 @@ export async function saveCountry(_: AdminResult, f: FormData): Promise<AdminRes
     await setSetting("countryCurrency", { ...((cc?.value as object) ?? {}), [d.country]: d.currency });
     await setSetting("taxByCountry", { ...((tax?.value as object) ?? {}), [d.country]: { name: d.taxName, rateBps: d.taxPercent } });
     return { id: d.country, tags: ["settings", "rates"], message: `Saved ${d.country}: ${d.currency}, ${d.taxName} ${d.taxPercent / 100}%.` };
+  });
+}
+
+/** Online payment fees (Paynow): what the client pays on top so the studio receives the full invoice. */
+export async function savePaymentFees(_: AdminResult, f: FormData): Promise<AdminResult> {
+  return run("settings.payment_fees_updated", "setting", async () => {
+    const pctField = (k: string) => pct.parse(String(f.get(k) ?? "0")); // bps
+    const fixed = (k: string) => z.string().trim().regex(/^\d{1,3}(\.\d{1,2})?$/, "Fixed fee: e.g. 0.50").transform((v) => Math.round(Number(v) * 100)).parse(String(f.get(k) ?? "0"));
+    const value = paymentSettingsSchema.parse({
+      clientPaysFee: f.get("clientPaysFee") === "on",
+      mobile: { bps: pctField("mobilePct"), fixedMinor: fixed("mobileFixed") },
+      card: { bps: pctField("cardPct"), fixedMinor: fixed("cardFixed") },
+    });
+    if (value.mobile.bps > 2000 || value.card.bps > 2000) throw new z.ZodError([{ code: "custom", path: ["pct"], message: "Fees above 20% look wrong.", input: "" }]);
+    await db.setting.upsert({ where: { key: "payments" }, create: { key: "payments", value }, update: { value } });
+    return { id: "payments", tags: ["settings"], message: "Payment fees saved. New payments use them straight away." };
   });
 }

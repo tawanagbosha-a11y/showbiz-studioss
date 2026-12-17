@@ -7,6 +7,8 @@ import { BillingError, createInvoice, markInvoiceSent, recordPayment, voidInvoic
 import { sendInvoiceEmail } from "@/lib/email/invoice-mail";
 import { emit } from "@/lib/automation/events";
 import { formatMoney } from "@/lib/money";
+import { attachProof, checkProofFile, reviewProof } from "@/lib/payments/proof";
+import { putObject } from "@/lib/storage";
 
 const id = z.string().min(1);
 const money = (label: string) => z.string().trim().regex(/^\d+(\.\d{1,2})?$/, `${label}: a number like 250 or 99.50`).transform((v) => Math.round(Number(v) * 100));
@@ -46,7 +48,7 @@ export async function sendInvoiceAction(_: AdminResult, f: FormData): Promise<Ad
 }
 
 export async function markPaidAction(_: AdminResult, f: FormData): Promise<AdminResult> {
-  return adminAction("payment.recorded", "invoice", () => wrap(async () => {
+  return adminAction("payment.recorded", "invoice", (admin) => wrap(async () => {
     const d = z.object({
       invoiceId: id,
       method: z.enum(["CASH", "BANK_TRANSFER", "MOBILE_MONEY", "CARD", "OTHER"]),
@@ -54,11 +56,17 @@ export async function markPaidAction(_: AdminResult, f: FormData): Promise<Admin
       reference: z.string().trim().max(120).optional().transform((v) => v || null),
       receivedAt: date,
     }).parse(Object.fromEntries(f));
-    const r = await recordPayment(db, { invoiceId: d.invoiceId, method: d.method, amountMinor: d.amount ?? undefined, reference: d.reference, receivedAt: d.receivedAt });
+    // Optional proof (slip, screenshot), checked before any money is recorded
+    const pf = f.get("proof");
+    const upload = pf && typeof pf === "object" && "arrayBuffer" in pf && pf.size > 0 ? { name: pf.name, bytes: new Uint8Array(await pf.arrayBuffer()) } : null;
+    const proof = upload ? checkProofFile(upload) : null;
+    if (proof && "error" in proof) throw new AdminError(proof.error);
+    const r = await recordPayment(db, { invoiceId: d.invoiceId, method: d.method, amountMinor: d.amount ?? undefined, reference: d.reference, receivedAt: d.receivedAt, recordedById: admin.id });
+    if (proof && !("error" in proof)) await attachProof(db, r.payment.id, proof, putObject, admin.id);
     const project = r.projectStatus ? ` Project moved to ${r.projectStatus.replace("_", " ").toLowerCase()}.` : "";
     return {
       id: d.invoiceId,
-      message: `Recorded ${formatMoney(r.payment.amountMinor, r.payment.currency)} on ${r.invoice.number}${r.fullyPaid ? ": paid in full" : ": part payment"}.${project}`,
+      message: `Recorded ${formatMoney(r.payment.amountMinor, r.payment.currency)} on ${r.invoice.number}${r.fullyPaid ? ": paid in full" : ": part payment"}. Receipt ${r.payment.receiptNumber} emailed.${project}`,
       meta: { number: r.invoice.number, amount: r.payment.amountMinor, currency: r.payment.currency, method: d.method, reference: d.reference },
     };
   }));
@@ -68,5 +76,18 @@ export async function voidInvoiceAction(_: AdminResult, f: FormData): Promise<Ad
   return adminAction("invoice.voided", "invoice", () => wrap(async () => {
     const inv = await voidInvoice(db, id.parse(f.get("invoiceId")));
     return { id: inv.id, message: `${inv.number} voided.`, meta: { number: inv.number } };
+  }));
+}
+
+export async function reviewProofAction(_: AdminResult, f: FormData): Promise<AdminResult> {
+  const decision = f.get("decision") === "approve" ? "approve" : "reject";
+  return adminAction(decision === "approve" ? "payment.proof_approved" : "payment.proof_rejected", "payment", (admin) => wrap(async () => {
+    const pid = id.parse(f.get("paymentId"));
+    const r = await reviewProof(db, admin.id, pid, decision, String(f.get("reason") ?? ""));
+    return {
+      id: pid,
+      message: r ? `Approved. Receipt ${r.receiptNumber} sent to the client.${r.projectStatus ? ` Project moved to ${r.projectStatus.replace("_", " ").toLowerCase()}.` : ""}` : "Rejected. The client has been told why.",
+      meta: { decision },
+    };
   }));
 }

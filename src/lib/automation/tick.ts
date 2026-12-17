@@ -2,6 +2,7 @@ import "server-only";
 import type { PrismaClient } from "@prisma/client";
 import { loadAutomation, nextWeekly } from "./config";
 import { HANDLERS } from "./handlers";
+import { refreshPendingPayments } from "@/lib/payments/online";
 import { enqueue, releaseStale, runDueJobs } from "./queue";
 
 /**
@@ -27,7 +28,8 @@ export async function sweep(db: PrismaClient, now = new Date()) {
 export async function tick(db: PrismaClient, opts: { limit?: number } = {}) {
   // Jobs first, so a quote's own expiry job (which emails the client) beats the backup sweep
   await releaseStale(db, new Date());
+  const paymentsChecked = await refreshPendingPayments(db); // online payments whose webhook never came
   const ran = await runDueJobs(db, HANDLERS, { limit: opts.limit ?? 50 });
   const swept = await sweep(db);
-  return { ...swept, ...ran };
+  return { ...swept, ...ran, paymentsChecked };
 }

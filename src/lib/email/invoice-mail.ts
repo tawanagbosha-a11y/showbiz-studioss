@@ -18,7 +18,7 @@ export async function sendInvoiceEmail(db: PrismaClient, invoiceId: string, idem
   const mail = await invoiceEmail({
     name: inv.client.name, number: inv.number, amount: formatMoney(due > 0 && due < total ? due : total, inv.currency),
     project: inv.project ? `${inv.project.title} (${inv.project.code})` : "your project",
-    dueDate: longDate.format(inv.dueDate), url: `${siteUrl}/portal/billing`, payment: "",
+    dueDate: longDate.format(inv.dueDate), url: `${siteUrl}/portal/pay/${inv.number}`, payment: "",
   });
   const r = await sendEmail({ to: inv.client.email, ...mail, template: "invoice", idempotencyKey });
   return { ...r, invoice: inv };

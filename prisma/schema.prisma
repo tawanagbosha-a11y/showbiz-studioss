@@ -403,14 +403,23 @@ model Payment {
   method          PaymentMethod
   status          PaymentStatus @default(PENDING)
   currency        String        @db.Char(3)
-  amountMinor     Int
+  amountMinor     Int           // applied to the invoice
+  feeMinor        Int           @default(0) // online payment fee paid by the client on top (not applied to the invoice)
   receivedAt      DateTime?
+  receiptNumber   String?       @unique // RCT-YYYY-0001, given when the money is confirmed
+  pollUrl         String?       // provider's status URL (online payments)
+  payerPhone      String?       // mobile-money number used
+  reference       String?       // bank/EcoCash reference typed by the client or studio
+  note            String?       // why it failed / was rejected
+  verifiedById    String?       // admin who approved a proof of payment
+  verifiedAt      DateTime?
   proofFiles      File[]
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   deletedAt       DateTime?
 
   @@unique([provider, providerRef])
+  @@index([status, provider])
   @@map("payments")
 }
 

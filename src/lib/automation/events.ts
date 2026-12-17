@@ -13,6 +13,9 @@ export type AppEvent =
   | { type: "quote.accepted"; quoteId: string }
   | { type: "invoice.sent"; invoiceId: string; dueDate: Date }
   | { type: "deposit.paid"; projectId: string; invoiceId: string }
+  | { type: "payment.received"; paymentId: string }
+  | { type: "payment.proof_submitted"; paymentId: string }
+  | { type: "payment.proof_rejected"; paymentId: string }
   | { type: "project.stage_changed"; projectId: string; stage: string; status: string; at: Date }
   | { type: "project.delivered"; projectId: string; at: Date }
   | { type: "revision.requested"; revisionId: string; projectId: string; number: number; limit: number; isPaidExtra: boolean };
@@ -38,6 +41,12 @@ export async function jobsFor(db: PrismaClient, e: AppEvent): Promise<JobInput[]
       return cfg.invoiceReminderDays.slice(0, 3).map((d, i) => ({
         type: "invoice.reminder", payload: { invoiceId: e.invoiceId, step: i + 1 }, dedupeKey: `invoice.reminder:${e.invoiceId}:${i + 1}`, runAt: addDays(e.dueDate, d),
       }));
+    case "payment.received":
+      return [{ type: "payment.receipt", payload: { paymentId: e.paymentId }, dedupeKey: `payment.receipt:${e.paymentId}` }];
+    case "payment.proof_submitted":
+      return [{ type: "payment.proof_notify", payload: { paymentId: e.paymentId }, dedupeKey: `payment.proof_notify:${e.paymentId}` }];
+    case "payment.proof_rejected":
+      return [{ type: "payment.proof_rejected", payload: { paymentId: e.paymentId }, dedupeKey: `payment.proof_rejected:${e.paymentId}` }];
     case "deposit.paid":
       return [{ type: "deposit.paid", payload: { projectId: e.projectId, invoiceId: e.invoiceId }, dedupeKey: `deposit.paid:${e.projectId}` }];
     case "project.stage_changed":

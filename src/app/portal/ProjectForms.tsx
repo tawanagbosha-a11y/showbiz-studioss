@@ -129,7 +129,7 @@ export function UploadForm({ code, accept, allowed }: { code: string; accept: st
       <label className="flex flex-col gap-2 text-sm font-semibold text-mist">
         Upload logos, photos or references
         <input type="file" name="files" multiple accept={accept} required
-          className="text-sm text-muted file:mr-4 file:rounded-xs file:border-0 file:bg-electric file:px-4 file:py-2 file:font-bold file:text-midnight" />
+          className="w-full min-w-0 max-w-full text-sm text-muted file:mr-4 file:rounded-xs file:border-0 file:bg-electric file:px-4 file:py-2 file:font-bold file:text-midnight" />
       </label>
       <p className="text-xs text-muted">Up to 10 files, 20 MB each. {allowed}. Bigger files? Paste a Google Drive or WeTransfer link in a message.</p>
       <Note state={state} />

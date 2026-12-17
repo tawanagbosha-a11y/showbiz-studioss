@@ -7,6 +7,7 @@ export const SEQUENCE_PREFIX = {
   quote: "Q",
   project: "P",
   invoice: "INV",
+  receipt: "RCT",
 } as const;
 
 export type SequenceScope = keyof typeof SEQUENCE_PREFIX;

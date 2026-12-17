@@ -15,7 +15,7 @@ export const STAGE_LABEL: Record<StageName, string> = {
 const live = { deletedAt: null } as const;
 const invoiceSelect = {
   id: true, number: true, type: true, status: true, amountMinor: true, taxMinor: true, currency: true, dueDate: true, paidAt: true, createdAt: true,
-  payments: { where: live, select: { id: true, status: true, amountMinor: true, currency: true, method: true, provider: true, receivedAt: true, createdAt: true } },
+  payments: { where: live, select: { id: true, status: true, amountMinor: true, currency: true, method: true, provider: true, receivedAt: true, createdAt: true, receiptNumber: true, feeMinor: true, note: true } },
 } as const;
 
 /** The stage the project is in now (first ACTIVE, else first not DONE). */

@@ -1,4 +1,5 @@
 import "server-only";
+import { paynowConfigFromEnv } from "@/lib/payments/paynow";
 import { site } from "@/config/site";
 import { siteUrl } from "@/config/seo";
 import { waLink, fillTemplate, type Business, type EmailTemplateKey } from "@/config/business";
@@ -85,14 +86,17 @@ ${small(`This link works once and expires in ${p.minutes} minutes. Didn't ask? I
 export async function invoiceEmail(p: { name: string; number: string; amount: string; project: string; dueDate: string | null; url: string; payment: string }) {
   const { b, subject, intro } = await wording("invoice", { name: firstName(p.name), number: p.number, amount: p.amount, project: p.project });
   const how = p.payment || b.paymentInstructions;
+  const payLine = paynowConfigFromEnv()
+    ? `Pay online with EcoCash, OneMoney or card, or by bank transfer quoting ${p.number} as the reference.`
+    : `Please quote ${p.number} as the payment reference.`;
   const html = layout(b, subject, `
 ${h1(`Invoice ${p.number}`)}
 ${para(intro)}
 <p style="margin:0 0 16px;font-size:22px;font-weight:bold;color:#8dbbff;">${esc(p.amount)}${p.dueDate ? `<span style="display:block;font-size:13px;font-weight:normal;color:#9fb3d9;">Due ${esc(p.dueDate)}</span>` : ""}</p>
 ${how ? para(`How to pay: ${how}`) : ""}
-${para(`Please quote ${p.number} as the payment reference.`)}
-${button(p.url, "View invoice")}`);
-  const text = `${intro}\n\nAmount: ${p.amount}${p.dueDate ? `\nDue: ${p.dueDate}` : ""}\n${how ? `\nHow to pay: ${how}\n` : ""}\nPlease quote ${p.number} as the payment reference.\n\n${p.url}`;
+${para(payLine)}
+${button(p.url, "View and pay")}`);
+  const text = `${intro}\n\nAmount: ${p.amount}${p.dueDate ? `\nDue: ${p.dueDate}` : ""}\n${how ? `\nHow to pay: ${how}\n` : ""}\n${payLine}\n\n${p.url}`;
   return { subject, html, text };
 }
 

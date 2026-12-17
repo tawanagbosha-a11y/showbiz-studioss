@@ -125,3 +125,22 @@ Logos in `public/brand/`: `logo-ice-knockout` (default, letters show the page bl
   - a scheduler calling `GET /api/cron/jobs` with `Authorization: Bearer $CRON_SECRET` every 5 minutes (most hosts have a free cron), or
   - `npm run jobs:work` running on the server (`-- --once` for a single pass).
   Without either, use *Run due jobs now* on the Automation page.
+
+### Payments (Stage 9)
+- **How clients pay** (*Portal → Billing → Pay*, also linked from every invoice email):
+  - **EcoCash / OneMoney:** client types their number, approves on their phone, page confirms by itself.
+  - **Card (Visa/Mastercard), via Paynow's secure page.** Card details never touch this site.
+  - **Bank transfer / cash / send-money:** client uploads proof (photo or PDF). You approve or reject it in *Admin → Invoices*; a rejected one needs a reason, which is emailed to the client.
+- **Deposit + balance:** comes from the rates config (50% deposit, balance on delivery). The final files unlock when the balance is paid.
+- **Fees:** the client pays the provider fee, added on top at checkout (defaults: mobile 2.5%, card 3.5% + 50c). You can change them in *Admin → Rates → Online payment fees* (max 20%).
+- **Receipts:** every confirmed payment gets a number (RCT-YYYY-NNNN), a PDF and an email. Both client and admin can download it.
+- **Manual payments:** *Mark as paid* in Admin → Invoices, with an optional proof file.
+- **Currencies:** prices display in any currency. Online payment is USD only for now (Paynow's USD account); other currencies are paid by transfer plus proof.
+- **Safety:** webhooks check Paynow's hash, then re-ask Paynow for the real status before anything is marked paid. Each payment is settled exactly once, an amount mismatch is refused, and no card data is stored.
+- **Setting up Paynow** (do this yourself, never send keys in chat):
+  1. Create a merchant account at paynow.co.zw and add an *Integration*. You get an Integration ID and key.
+  2. Put them in the server `.env`: `PAYNOW_INTEGRATION_ID=…`, `PAYNOW_INTEGRATION_KEY=…` (and `PAYNOW_CURRENCY=USD`).
+  3. While Paynow keeps the integration in test mode, set `PAYNOW_AUTH_EMAIL` to the merchant email. Test numbers: `0771111111` succeeds, `0773333333` is cancelled.
+  4. Paynow calls `https://<your-site>/api/payments/paynow/result` itself; no setup is needed there.
+  Without the keys, the Pay page offers proof upload only.
+- **Later:** South Africa (PayFast/Yoco/Paystack) or Stripe plug in through the same `PaymentProvider` interface in `src/lib/payments/provider.ts`.
