@@ -85,3 +85,13 @@ Logos in `public/brand/`: `logo-ice-knockout` (default, letters show the page bl
 - **Client portal:** `/portal/login` emails a sign-in link (20 min, works once, max 5/hour, same reply whether or not the email exists). Links open a "Continue" page first so email scanners can't use them up. Sessions last 30 days. Only hashes of links/sessions are stored.
 - **Email setup:** without `RESEND_API_KEY` emails are printed to the server log (dev). See `.env.example`.
 - Consent time + privacy-policy version are copied from the enquiry onto the client.
+
+### Client portal (Stage 6)
+- **Try it:** `npm run db:demo` creates a clearly marked [DEMO] client with 2 projects and prints a sign-in link. `npm run db:demo -- --remove` deletes it all. Never run it on the live database.
+- **Pages:** `/portal` dashboard (projects, current stage, next action, balance due, unread messages) · `/portal/projects/<code>` (stage tracker, guided brief, designs to approve / request changes, revision counter, final files, references upload, threaded messages, review) · `/portal/billing` (quotes, invoices with PDF, payments) · `/portal/new` (request a project → lands in `/admin/leads`) · `/portal/security` (password, two-step sign-in, sign out everywhere).
+- **Sign-in:** email link (default) or password; optional two-step sign-in with any authenticator app + 10 one-time backup codes. 5 wrong tries → 15-minute pause. Forgot-password links work once, expire in 30 min and sign out every other device. Two-step sign-in is still asked after a reset.
+- **Privacy rule:** every portal read/write lives in `src/lib/portal/data.ts` / `mutations.ts` and is filtered by the signed-in client. Another client's project, file or invoice is simply "not found". Proven by `tests/portal-isolation.test.ts`.
+- **Files:** stored privately in `STORAGE_DIR` (default `./storage`, git-ignored), only served through an access-checked route. Uploads: max 10 files × 20 MB; type checked from the file's bytes (a renamed .exe is refused); SVG/HTML refused. Final files unlock only when a balance invoice exists and everything is paid (or the project is marked PAID).
+- **Brief questions:** edit `src/content/briefs.ts` (e.g. kit colours and sponsors for a rugby club).
+- **Studio emails:** new message, brief, change request, upload, review and project request each email the studio address (once).
+- **Not yet:** the studio side (posting designs, replying, invoicing) arrives in Stage 7/8; online payment in Stage 9.

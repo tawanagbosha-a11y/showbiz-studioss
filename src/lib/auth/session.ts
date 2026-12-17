@@ -38,3 +38,9 @@ export async function endSession() {
   if (token) await db.session.deleteMany({ where: { tokenHash: hashToken(token) } });
   jar.delete(SESSION_COOKIE);
 }
+
+/** Signs the user out on every device except (optionally) this one. */
+export async function endOtherSessions(userId: string) {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  await db.session.deleteMany({ where: { userId, ...(token ? { NOT: { tokenHash: hashToken(token) } } : {}) } });
+}

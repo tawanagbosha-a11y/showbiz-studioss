@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.0] - 2026-12-17 - Stage 6: Client portal
+### Added
+- Dashboard: active projects, current stage, next action, balance due, unread messages.
+- Project page: 6-stage tracker, guided brief per service (rugby/football kit colours, sponsors, sizes…), design proofs with Approve / Request changes, revision counter against the quote's limit (extra rounds flagged as charged), final files locked until the final payment clears, reference uploads, threaded messages, review after delivery (published only with the client's permission).
+- Billing: quotes, invoices (A4 PDF), payment history.
+- Request a new project from the portal (becomes a lead).
+- Password sign-in (scrypt), lockout after 5 tries, forgot/reset password, optional two-step sign-in (authenticator app, encrypted secret, 10 backup codes), sign out everywhere.
+- Private file storage with access-checked downloads; upload type checking by content.
+- Email notices to the studio for client portal activity.
+- `npm run db:demo` demo data.
+- 32 new tests (92 total), including 16 proving one client can't read or change another's data.
+### Fixed
+- Tables/tab bars with hidden screen-reader labels could widen phone pages; colour pickers no longer save a colour nobody chose.
+
 ## [0.5.0] - 2026-12-17 - Stage 5: Client onboarding
 ### Added
 - Clients with unique IDs `SBZ-YYYY-0001` (race-safe), login account, consent time + policy version, local currency.

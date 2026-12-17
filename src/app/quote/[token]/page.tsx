@@ -56,7 +56,7 @@ async function QuoteView({ params }: { params: PageProps<"/quote/[token]">["para
           </div>
         </div>
 
-        <div className="overflow-x-auto p-6 sm:p-8">
+        <div className="relative overflow-x-auto p-6 sm:p-8">
           <table className="w-full text-sm">
             <caption className="sr-only">Quote items</caption>
             <thead>

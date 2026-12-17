@@ -56,3 +56,26 @@ ${button(p.url, "Sign in")}
   const text = `Sign in to your Showbiz Studios portal (works once, expires in ${p.minutes} minutes):\n${p.url}\n\nDidn't ask for it? Ignore this email.`;
   return { subject, html, text };
 }
+
+export function resetPasswordEmail(p: { name: string; url: string; minutes: number }) {
+  const subject = "Reset your Showbiz Studios password";
+  const html = layout(subject, `
+<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:26px;color:#d6e6ff;">Choose a new password</h1>
+<p style="margin:0;">Hi ${esc(p.name.split(" ")[0])}, someone (hopefully you) asked to reset your portal password.</p>
+${button(p.url, "Choose a new password")}
+<p style="margin:0;font-size:13px;color:#9fb3d9;">This link works once and expires in ${p.minutes} minutes. Didn't ask? Ignore this email: your password stays the same.</p>`);
+  const text = `Choose a new Showbiz Studios password (works once, expires in ${p.minutes} minutes):\n${p.url}\n\nDidn't ask? Ignore this email.`;
+  return { subject, html, text };
+}
+
+/** Internal heads-up to the studio inbox when a client does something in the portal. */
+export function studioNoticeEmail(p: { title: string; clientLabel: string; lines: string[]; url: string }) {
+  const subject = `[Portal] ${p.title} · ${p.clientLabel}`;
+  const html = layout(subject, `
+<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;color:#d6e6ff;">${esc(p.title)}</h1>
+<p style="margin:0 0 12px;color:#8dbbff;font-weight:bold;">${esc(p.clientLabel)}</p>
+${p.lines.map((l) => `<p style="margin:0 0 10px;white-space:pre-wrap;">${esc(l)}</p>`).join("")}
+${button(p.url, "Open")}`);
+  const text = `${p.title}\n${p.clientLabel}\n\n${p.lines.join("\n\n")}\n\n${p.url}`;
+  return { subject, html, text };
+}
