@@ -19,7 +19,7 @@ export function PasswordSignInForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(signInWithPassword, { status: "idle" });
   return (
     <form action={action} className="flex flex-col gap-5">
-      <Input label="Email" name="email" type="email" autoComplete="username" required />
+      <Input label="Email" name="email" type="email" autoComplete="username" required defaultValue={state.status === "error" ? state.email : undefined} />
       <Input label="Password" name="password" type="password" autoComplete="current-password" required />
       <Notice state={state} />
       <div className="flex flex-wrap items-center gap-4">

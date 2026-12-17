@@ -2,6 +2,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { addressLine, isPlaceholder, type Business } from "@/config/business";
 import { site } from "@/config/site";
 import { formatMoney } from "@/lib/money";
 import { invoiceTotals } from "@/lib/portal/billing";
@@ -16,7 +17,7 @@ const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long"
 const TYPE_LABEL = { DEPOSIT: "Deposit", BALANCE: "Balance (final payment)", EXTRA: "Extra work" } as const;
 
 /** A4 invoice PDF. Business registration and tax numbers come from site config (placeholders until supplied). */
-export async function renderInvoicePdf(inv: Inv): Promise<Uint8Array> {
+export async function renderInvoicePdf(inv: Inv, biz: Business): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Invoice ${inv.number} - ${site.name}`);
   pdf.setAuthor(site.name);
@@ -53,12 +54,12 @@ export async function renderInvoicePdf(inv: Inv): Promise<Uint8Array> {
   text(page, site.name, width - M, y, { font: bold, size: 11, align: "right" });
   y -= 14;
   text(page, [inv.client.company, `Client ID ${inv.client.clientId}`].filter(Boolean).join(" · "), M, y, { color: C.grey });
-  text(page, `${site.address.suburb}, ${site.address.city}, ${site.address.country}`, width - M, y, { color: C.grey, align: "right" });
+  text(page, addressLine(biz), width - M, y, { color: C.grey, align: "right" });
   y -= 14;
   text(page, inv.client.email, M, y, { color: C.grey });
-  text(page, `${site.phone} · ${site.email}`, width - M, y, { color: C.grey, align: "right" });
+  text(page, `${biz.phone} · ${biz.email}`, width - M, y, { color: C.grey, align: "right" });
   y -= 14;
-  text(page, `Reg. no. ${site.businessRegistration}`, width - M, y, { color: C.grey, align: "right", size: 8 });
+  text(page, [isPlaceholder(biz.businessRegistration) ? "" : `Reg. no. ${biz.businessRegistration}`, isPlaceholder(biz.taxNumber) ? "" : `Tax no. ${biz.taxNumber}`].filter(Boolean).join(" · "), width - M, y, { color: C.grey, align: "right", size: 8 });
 
   y -= 40;
   page.drawRectangle({ x: M - 8, y: y - 8, width: width - 2 * M + 16, height: 24, color: C.navy });
@@ -98,12 +99,13 @@ export async function renderInvoicePdf(inv: Inv): Promise<Uint8Array> {
     inv.type === "DEPOSIT" ? "Work starts when this deposit is paid. Deposits are non-refundable." : null,
     inv.type === "BALANCE" ? "Final files unlock in your portal as soon as this payment clears." : null,
     `Please quote ${inv.number} as the payment reference.`,
+    biz.paymentInstructions ? `How to pay: ${biz.paymentInstructions.replace(/\s+/g, " ")}` : null,
     "Ownership of final artwork transfers to you when the balance is paid in full.",
   ].filter(Boolean) as string[];
   for (const n of notes) { text(page, `-  ${n}`, M, y, { size: 9, color: C.grey }); y -= 14; }
 
   page.drawRectangle({ x: 0, y: 0, width, height: 44, color: C.midnight });
-  const foot = safe(`${site.name} (${site.altName}) · ${site.address.suburb}, ${site.address.city} · WhatsApp ${site.phone} · ${site.email}`);
+  const foot = safe(`${site.name} (${site.altName}) · ${biz.suburb}, ${biz.city} · WhatsApp ${biz.phone} · ${biz.email}`);
   text(page, foot, (width - regular.widthOfTextAtSize(foot, 8)) / 2, 18, { size: 8, color: C.sky });
   return pdf.save();
 }

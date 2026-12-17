@@ -5,7 +5,7 @@ import { submitEnquiry } from "@/app/actions/enquiry";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/Field";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppButton";
-import { whatsappLink } from "@/config/site";
+import { useWhatsApp } from "@/components/BusinessProvider";
 import type { EnquiryState } from "@/lib/validation/enquiry";
 
 const industries = [
@@ -44,6 +44,7 @@ export function EnquiryForm({
   defaultIndustry?: string;
   defaultServices?: string[];
 }) {
+  const whatsappLink = useWhatsApp();
   const [state, action, pending] = useActionState<EnquiryState, FormData>(submitEnquiry, { status: "idle" });
   const resultRef = useRef<HTMLDivElement>(null);
 

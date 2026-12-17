@@ -3,6 +3,8 @@ import { Fraunces, Montserrat } from "next/font/google";
 import { Footer, Nav, WhatsAppFloat } from "@/components/ui";
 import { siteUrl } from "@/config/seo";
 import { site } from "@/config/site";
+import { BusinessProvider } from "@/components/BusinessProvider";
+import { getBusiness } from "@/lib/settings/business";
 import "./globals.css";
 
 // Display serif (headlines). Free, SIL Open Font Licence: commercial use OK.
@@ -42,14 +44,17 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const business = await getBusiness();
   return (
     <html lang="en" className={`${fraunces.variable} ${montserrat.variable} antialiased`}>
       <body className="flex min-h-dvh flex-col">
-        <Nav />
-        <main id="main" className="flex-1">{children}</main>
-        <Footer />
-        <WhatsAppFloat />
+        <BusinessProvider value={business}>
+          <Nav />
+          <main id="main" className="flex-1">{children}</main>
+          <Footer />
+          <WhatsAppFloat />
+        </BusinessProvider>
       </body>
     </html>
   );

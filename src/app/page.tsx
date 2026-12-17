@@ -13,15 +13,18 @@ import { ProcessSteps } from "@/components/site/ProcessSteps";
 import { TrustSection } from "@/components/site/TrustSection";
 import { services } from "@/content/site-content";
 import { organizationJsonLd } from "@/config/seo";
-import { whatsappLink } from "@/config/site";
+import { waLink } from "@/config/business";
+import { getBusiness } from "@/lib/settings/business";
 import { getPortfolio } from "@/lib/data/public";
 
 export default async function Home() {
+  const b = await getBusiness();
+  const whatsappLink = () => waLink(b);
   const work = (await getPortfolio()).slice(0, 3);
 
   return (
     <>
-      <JsonLd data={organizationJsonLd()} />
+      <JsonLd data={organizationJsonLd(b)} />
 
       {/* Hero */}
       <section aria-labelledby="hero-title" className="grain relative overflow-hidden bg-midnight">

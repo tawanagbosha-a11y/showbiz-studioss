@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.0] - 2026-12-17 - Stage 7: Admin portal
+### Added
+- Studio login with password + mandatory two-step sign-in (set up from a one-time link made by `npm run admin:create`), backup codes, 30-minute idle timeout, 12-hour cap, separate admin sessions.
+- Audit log of every admin action and sign-in, with IP (`/admin/audit`).
+- Dashboard, pipeline (kanban), searchable clients with profile/notes/tags/history, projects (stages, deadlines, proofs/finals upload, replies, revisions, internal notes), invoices (create, send, part/full payments, void, CSV export), reports (revenue by industry/country/service, lead sources, conversion).
+- Portfolio manager (cover upload; live only when published and client-approved) and testimonial manager (only client-approved reviews); featured reviews now show on the home and about pages.
+- Settings: contact details, WhatsApp, address, registration/tax numbers, payment instructions, email wording. Used by the website, emails, quote and invoice PDFs.
+- New project status *Deposit paid*; emails to clients when the studio replies, uploads files or sends an invoice.
+- 19 new tests (111 total): CSV injection, FX/report maths, pipeline mapping, admin session rules, quote → project → deposit → balance → paid.
+### Changed
+- The temporary `ADMIN_USER`/`ADMIN_PASSWORD` basic login is gone.
+### Fixed
+- Admin 2FA setup no longer drops back a step after a mistyped code.
+
 ## [0.6.0] - 2026-12-17 - Stage 6: Client portal
 ### Added
 - Dashboard: active projects, current stage, next action, balance due, unread messages.

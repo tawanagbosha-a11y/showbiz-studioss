@@ -21,10 +21,12 @@ const lockedMessage = (until: Date, now: Date) =>
   `Too many tries. For your safety, sign-in is paused for ${Math.max(1, Math.ceil((until.getTime() - now.getTime()) / 60_000))} minutes. You can still use "Forgot password".`;
 
 /** Step 1: email + password. Says nothing about whether the email exists. */
-export async function passwordLogin(db: PrismaClient, emailRaw: string, password: string, now = new Date()): Promise<{ ok: true; userId: string; needs2fa: boolean } | Fail> {
+export async function passwordLogin(
+  db: PrismaClient, emailRaw: string, password: string, now = new Date(), role: "CLIENT" | "ADMIN" = "CLIENT",
+): Promise<{ ok: true; userId: string; needs2fa: boolean } | Fail> {
   const email = emailRaw.trim().toLowerCase();
   const user = await db.user.findUnique({ where: { email }, include: { client: { select: { id: true } } } });
-  const usable = user && !user.deletedAt && user.role === "CLIENT" && user.client;
+  const usable = user && !user.deletedAt && user.role === role && (role === "ADMIN" || user.client);
   if (usable && user.lockedUntil && user.lockedUntil > now) {
     await verifyPassword(password, null); // keep timing the same
     return { ok: false, error: lockedMessage(user.lockedUntil, now) };

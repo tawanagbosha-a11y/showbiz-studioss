@@ -3,7 +3,8 @@ import Image from "next/image";
 import {
   Badge, Button, Card, Checkbox, GrainImage, Input, Marquee, Section, SectionHeader, Select, Stamp, Textarea, WhatsAppIcon,
 } from "@/components/ui";
-import { whatsappLink } from "@/config/site";
+import { DEFAULT_BUSINESS, waLink } from "@/config/business";
+const whatsappLink = () => waLink(DEFAULT_BUSINESS);
 import { ModalDemo } from "./ModalDemo";
 
 export const metadata: Metadata = {

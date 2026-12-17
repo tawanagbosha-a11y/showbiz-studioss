@@ -45,6 +45,7 @@ enum QuoteStatus {
 
 enum ProjectStatus {
   AWAITING_DEPOSIT
+  DEPOSIT_PAID
   IN_PROGRESS
   REVISIONS
   DELIVERED
@@ -444,6 +445,7 @@ model Review {
   body        String?
   displayName String?   // how the client wants to be credited, e.g. "Coach, Harare Hockey Club"
   approvedForPublicAt DateTime? // only published once the client approves
+  featuredAt  DateTime? // studio chose to show it on the website (needs approvedForPublicAt)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
@@ -553,6 +555,8 @@ model Session {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt  DateTime
   lastSeenAt DateTime @default(now())
+  kind       String   @default("CLIENT") // CLIENT (portal) or ADMIN (studio); never interchangeable
+  ip         String?
   userAgent  String?
   createdAt  DateTime @default(now())
 
@@ -564,6 +568,7 @@ enum LoginTokenPurpose {
   WELCOME // first-time portal setup link in the welcome email
   LOGIN   // "email me a sign-in link"
   RESET   // "forgot password"
+  ADMIN_SETUP // one-time link to create an admin password + 2FA
 }
 
 // One-time sign-in links. Only the hash is stored; each works once and expires.

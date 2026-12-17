@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { Badge } from "@/components/ui/Stamp";
 import { Section } from "@/components/ui/Section";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { whatsappLink } from "@/config/site";
+import { waLink } from "@/config/business";
+import { getBusiness } from "@/lib/settings/business";
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { requireClient } from "@/lib/portal/auth";
@@ -17,7 +18,8 @@ const QUOTE_STATUS = { DRAFT: "Draft", SENT: "Open", ACCEPTED: "Accepted", DECLI
 
 async function Billing() {
   const { client } = await requireClient();
-  const b = await getBilling(db, client.id);
+  const [b, biz] = await Promise.all([getBilling(db, client.id), getBusiness()]);
+  const whatsappLink = (m?: string) => waLink(biz, m);
   const balance = Object.entries(b.balance);
   return (
     <PortalFrame clientId={client.clientId} active="billing">

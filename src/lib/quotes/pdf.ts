@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { siteUrl } from "@/config/seo";
+import { addressLine, type Business } from "@/config/business";
 import { site } from "@/config/site";
 import { formatMoney } from "@/lib/money";
 import type { PublicQuote } from "./get";
@@ -15,7 +16,7 @@ const safe = (s: string) => s.replace(/[   ]/g, " ").replace(/[−]/g, "-")
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 /** A4 quote PDF, ~20 KB, no headless browser needed. */
-export async function renderQuotePdf(q: PublicQuote, unpricedNames: string[]): Promise<Uint8Array> {
+export async function renderQuotePdf(q: PublicQuote, unpricedNames: string[], biz: Business): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Quote ${q.number} - ${site.name}`);
   pdf.setAuthor(site.name);
@@ -55,10 +56,10 @@ export async function renderQuotePdf(q: PublicQuote, unpricedNames: string[]): P
   text(page, site.name, width - M, y, { font: bold, size: 11, align: "right" });
   y -= 14;
   text(page, q.enquiry?.company ?? "", M, y, { color: C.grey });
-  text(page, `${site.address.suburb}, ${site.address.city}, ${site.address.country}`, width - M, y, { color: C.grey, align: "right" });
+  text(page, addressLine(biz), width - M, y, { color: C.grey, align: "right" });
   y -= 14;
   text(page, q.enquiry?.email ?? "", M, y, { color: C.grey });
-  text(page, `${site.phone} · ${site.email}`, width - M, y, { color: C.grey, align: "right" });
+  text(page, `${biz.phone} · ${biz.email}`, width - M, y, { color: C.grey, align: "right" });
 
   // Items table
   y -= 40;
@@ -114,7 +115,7 @@ export async function renderQuotePdf(q: PublicQuote, unpricedNames: string[]): P
 
   // Footer
   page.drawRectangle({ x: 0, y: 0, width, height: 44, color: C.midnight });
-  const foot = safe(`${site.name} (${site.altName}) · ${site.address.suburb}, ${site.address.city} · WhatsApp ${site.phone} · ${site.email}`);
+  const foot = safe(`${site.name} (${site.altName}) · ${biz.suburb}, ${biz.city} · WhatsApp ${biz.phone} · ${biz.email}`);
   text(page, foot, (width - regular.widthOfTextAtSize(foot, 8)) / 2, 18, { size: 8, color: C.sky });
   return pdf.save();
 }

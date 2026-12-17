@@ -4,10 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { mainNav } from "@/config/navigation";
-import { site, whatsappLink } from "@/config/site";
+import { useBusiness, useWhatsApp } from "@/components/BusinessProvider";
 import { Button } from "./Button";
 
 export function MobileMenu() {
+  const business = useBusiness();
+  const whatsappLink = useWhatsApp();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -66,7 +68,7 @@ export function MobileMenu() {
           ))}
           <li className="mt-8 flex flex-col gap-3">
             <Button href="/quote" size="lg">Get a quote</Button>
-            <Button href={whatsappLink()} variant="secondary" size="lg">WhatsApp {site.phone}</Button>
+            <Button href={whatsappLink()} variant="secondary" size="lg">WhatsApp {business.phone}</Button>
           </li>
         </ul>
       </div>

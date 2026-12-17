@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
-import { LegalPage } from "@/components/site/LegalPage";
 import { site } from "@/config/site";
+import { LegalPage } from "@/components/site/LegalPage";
+import { getBusiness } from "@/lib/settings/business";
 import { getPublicSetting } from "@/lib/data/public";
 
 export const metadata: Metadata = { title: "Terms of service", alternates: { canonical: "/terms" } };
 
 export default async function TermsPage() {
+  const b = await getBusiness();
   const [deposit, validity] = await Promise.all([
     getPublicSetting<number>("depositPercent", 50),
     getPublicSetting<number>("quoteValidityDays", 3),
   ]);
   return (
     <LegalPage title="Terms of service" updated="9 December 2026">
-      <p>These terms apply to work done by {site.name} ({site.altName}), {site.address.suburb}, {site.address.city}, {site.address.country}. Registration number: {site.businessRegistration}.</p>
+      <p>These terms apply to work done by {site.name} ({site.altName}), {b.suburb}, {b.city}, {b.country}. Registration number: {b.businessRegistration}.</p>
       <h2>1. Quotes</h2>
       <p>Every project starts with a written quote based on our published rates. The quote states the price, currency, deposit, timeline and number of included revision rounds. Quotes are valid for {validity} days; after that, prices may be re-quoted.</p>
       <h2>2. Deposit</h2>
@@ -30,7 +32,7 @@ export default async function TermsPage() {
       <h2>6. Your materials</h2>
       <p>You confirm you have the right to use any logos, photos, fonts or text you send us for your project.</p>
       <h2>7. Contact</h2>
-      <p>Questions about these terms: WhatsApp {site.phone} or email {site.email}. We reply within one working day.</p>
+      <p>Questions about these terms: WhatsApp {b.phone} or email {b.email}. We reply within one working day.</p>
     </LegalPage>
   );
 }

@@ -1,3 +1,4 @@
+import { loadBusiness } from "@/lib/settings/business";
 import { getSessionUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { renderInvoicePdf } from "@/lib/invoices/pdf";
@@ -9,7 +10,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/portal/invoices/[nu
   const { number } = await ctx.params;
   const inv = await getInvoiceForClient(db, user.client.id, number);
   if (!inv) return new Response("Not found", { status: 404 });
-  const bytes = await renderInvoicePdf(inv);
+  const bytes = await renderInvoicePdf(inv, await loadBusiness());
   return new Response(Buffer.from(bytes), {
     headers: {
       "Content-Type": "application/pdf",

@@ -9,7 +9,7 @@ const SESSION_DAYS = 30;
 export async function startSession(userId: string, userAgent?: string | null) {
   const token = newToken();
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-  await db.session.create({ data: { tokenHash: hashToken(token), userId, expiresAt, userAgent: userAgent?.slice(0, 300) } });
+  await db.session.create({ data: { tokenHash: hashToken(token), userId, expiresAt, userAgent: userAgent?.slice(0, 300), kind: "CLIENT" } });
   await db.user.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true, // JavaScript can't read it
@@ -28,7 +28,7 @@ export async function getSessionUser() {
     where: { tokenHash: hashToken(token) },
     include: { user: { include: { client: true } } },
   });
-  if (!session || session.expiresAt < new Date() || session.user.deletedAt) return null;
+  if (!session || session.kind !== "CLIENT" || session.expiresAt < new Date() || session.user.deletedAt) return null;
   return session.user;
 }
 

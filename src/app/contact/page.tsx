@@ -4,7 +4,8 @@ import { Section } from "@/components/ui/Section";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppButton";
 import { EnquiryForm } from "@/components/site/EnquiryForm";
 import { PageHero } from "@/components/site/PageHero";
-import { site, whatsappLink } from "@/config/site";
+import { isPlaceholder, waLink } from "@/config/business";
+import { getBusiness } from "@/lib/settings/business";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -12,9 +13,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
 };
 
-const isPlaceholder = (v: string) => /^\[.*\]$/.test(v);
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const b = await getBusiness();
+  const whatsappLink = () => waLink(b);
   return (
     <>
       <PageHero eyebrow="Contact" title="Let's talk." intro="WhatsApp is quickest. Prefer writing it down? Use the form and we'll reply within one working day." />
@@ -23,23 +25,23 @@ export default function ContactPage() {
           <aside className="flex flex-col gap-8">
             <div>
               <h2 className="eyebrow mb-3">WhatsApp</h2>
-              <Button href={whatsappLink()} variant="whatsapp" size="lg"><WhatsAppIcon /> {site.phone}</Button>
+              <Button href={whatsappLink()} variant="whatsapp" size="lg"><WhatsAppIcon /> {b.phone}</Button>
             </div>
             <div>
               <h2 className="eyebrow mb-3">Call</h2>
-              <a href={`tel:${site.phone}`} className="font-display text-h3 text-ice hover:text-sky">{site.phone}</a>
+              <a href={`tel:${b.phone}`} className="font-display text-h3 text-ice hover:text-sky">{b.phone}</a>
             </div>
             <div>
               <h2 className="eyebrow mb-3">Email</h2>
-              {isPlaceholder(site.email)
-                ? <p className="text-warning">{site.email}</p>
-                : <a href={`mailto:${site.email}`} className="text-ice hover:text-sky">{site.email}</a>}
+              {isPlaceholder(b.email)
+                ? <p className="text-warning">{b.email}</p>
+                : <a href={`mailto:${b.email}`} className="text-ice hover:text-sky">{b.email}</a>}
             </div>
             <div>
               <h2 className="eyebrow mb-3">Studio</h2>
               <address className="not-italic text-mist">
-                {!isPlaceholder(site.address.street) && <>{site.address.street}<br /></>}
-                {site.address.suburb}<br />{site.address.city}, {site.address.country}
+                {!isPlaceholder(b.street) && <>{b.street}<br /></>}
+                {b.suburb}<br />{b.city}, {b.country}
               </address>
               <p className="mt-2 text-sm text-muted">Visits by appointment.</p>
             </div>

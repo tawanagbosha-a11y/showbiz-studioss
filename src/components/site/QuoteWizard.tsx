@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/Field";
 import { Badge } from "@/components/ui/Stamp";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppButton";
-import { whatsappLink } from "@/config/site";
+import { useWhatsApp } from "@/components/BusinessProvider";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/money";
 import { calculateQuote, convertMinor, currencyForCountry, PricingError } from "@/lib/pricing/engine";
@@ -39,6 +39,7 @@ export function QuoteWizard({
   defaultService?: string;
   defaultCountry?: string;
 }) {
+  const whatsappLink = useWhatsApp();
   const router = useRouter();
   const [step, setStep] = useState(defaultIndustry ? 1 : 0);
   const [industry, setIndustry] = useState(defaultIndustry);

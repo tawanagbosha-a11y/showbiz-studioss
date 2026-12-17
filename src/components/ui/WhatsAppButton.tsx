@@ -1,4 +1,6 @@
-import { site, whatsappLink } from "@/config/site";
+"use client";
+
+import { useWhatsApp } from "@/components/BusinessProvider";
 import { cn } from "@/lib/cn";
 
 export function WhatsAppIcon({ size = 22 }: { size?: number }) {
@@ -13,12 +15,14 @@ export function WhatsAppIcon({ size = 22 }: { size?: number }) {
 
 /** Floating WhatsApp button, bottom-right on every page. Thumb-reachable on phones. */
 export function WhatsAppFloat({ message }: { message?: string }) {
+  const whatsappLink = useWhatsApp();
   return (
     <a
       href={whatsappLink(message)}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Chat with ${site.name} on WhatsApp`}
+      aria-label={"Chat with Showbiz Studios on WhatsApp"}
+      data-wa-float
       className={cn(
         "fixed bottom-4 right-4 z-50 flex h-14 items-center gap-2 rounded-stamp border-2 border-midnight bg-ice px-4 text-midnight shadow-glow",
         "transition-transform duration-200 hover:-translate-y-0.5 sm:bottom-6 sm:right-6",

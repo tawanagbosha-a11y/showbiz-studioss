@@ -15,7 +15,7 @@ export async function sendWelcome(clientDbId: string): Promise<SendResult> {
   if (!client.userId) return { status: "FAILED", error: "Client has no portal login" };
 
   const token = await createLoginToken(db, client.userId, "WELCOME");
-  const { subject, html, text } = welcomeEmail({
+  const { subject, html, text } = await welcomeEmail({
     name: client.name,
     clientId: client.clientId,
     setupUrl: `${siteUrl}/portal/verify?token=${token}`,

@@ -70,7 +70,7 @@ Logos in `public/brand/`: `logo-ice-knockout` (default, letters show the page bl
 - Tested at 360px and 1440px: no horizontal scroll, one H1 per page, WhatsApp link on every page.
 
 ### Rates & quotes (Stage 4)
-- **Edit prices at `/admin/rates`.** Set `ADMIN_USER` and `ADMIN_PASSWORD` (12+ chars) in `.env`; without them admin stays locked. Temporary until Stage 7 (accounts + 2FA).
+- **Edit prices at `/admin/rates`** (studio login, see Stage 7).
 - Engine: `src/lib/pricing/engine.ts` (tests in `tests/pricing.test.ts`). The browser only sends *what* was chosen; the server reprices from the database.
 - Exchange rates and tax are **placeholders** until you set them in admin (flagged to clients as provisional).
 - A service with no active price shows as "priced on request"; requests for those become enquiries.
@@ -94,4 +94,15 @@ Logos in `public/brand/`: `logo-ice-knockout` (default, letters show the page bl
 - **Files:** stored privately in `STORAGE_DIR` (default `./storage`, git-ignored), only served through an access-checked route. Uploads: max 10 files × 20 MB; type checked from the file's bytes (a renamed .exe is refused); SVG/HTML refused. Final files unlock only when a balance invoice exists and everything is paid (or the project is marked PAID).
 - **Brief questions:** edit `src/content/briefs.ts` (e.g. kit colours and sponsors for a rugby club).
 - **Studio emails:** new message, brief, change request, upload, review and project request each email the studio address (once).
-- **Not yet:** the studio side (posting designs, replying, invoicing) arrives in Stage 7/8; online payment in Stage 9.
+- **Studio side:** see Stage 7. Online payment arrives in Stage 9.
+
+### Admin portal (Stage 7)
+- **First login:** `npm run admin:create -- you@example.com "Your Name"` prints a one-time link (24 h). Open it, choose a password (14+ characters) and scan the QR code with an authenticator app (Google Authenticator, Authy, 1Password…). Save the 10 backup codes. Lost access? Run the command again: it resets the login and signs out every device.
+- **Security:** two-step sign-in is mandatory. Signed out after 30 minutes idle and after 12 hours. 5 wrong passwords → 15-minute pause. Admin and client sessions are separate cookies and can never be swapped. Every admin page re-checks the session; `/admin` is `noindex` and can't be framed. Every change is written to the audit log (`/admin/audit`) with who, what and IP.
+- **Pages:** Dashboard (new enquiries, quotes awaiting reply, active projects, overdue invoices/deadlines/stages, revenue this month, outstanding balances) · Pipeline (Lead → Quoted → Deposit paid → In progress → Revisions → Delivered → Paid) · Leads · Clients (search by name, email, SBZ ID, phone, company; filter by tag/industry/country; profile with notes, tags, history) · Projects (create from an accepted quote: 6 stages + draft deposit invoice; stage status + due dates, deadline, proofs/finals upload, replies that email the client, revision status, internal notes, draft balance invoice) · Invoices (create, send/remind by email, record cash/bank/EcoCash payments incl. part payments, void, CSV export of invoices or payments) · Reports (revenue by industry/country/service in USD, lead sources, lead→client and quote acceptance rates, any date range) · Portfolio · Testimonials · Rates · Settings · Audit log.
+- **Money rules:** a full deposit moves the project to *Deposit paid*; when everything billed (incl. a balance invoice) is paid on a delivered project it becomes *Paid* and the client's final files unlock. Invoices with money on them can't be voided. Revenue = money actually received.
+- **Settings:** phone, WhatsApp, email, address, registration and tax numbers, payment instructions (printed on invoices) and the wording of each email. Saved values appear on the website, PDFs and emails immediately. `[LIKE_THIS]` values show as placeholders.
+- **Portfolio / testimonials:** an item only goes live when ticked *published* **and** *client approved*. A review can only be shown if the client agreed to publish it; its words are never edited. Until there are real ones the site shows marked placeholders.
+- **CSV exports** open in Excel/Sheets/Xero/QuickBooks; cells that look like formulas are neutralised.
+- **Later:** team members with roles (designer, account manager).
+

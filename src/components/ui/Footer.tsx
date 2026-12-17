@@ -1,11 +1,12 @@
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { legalNav, mainNav } from "@/config/navigation";
-import { site, whatsappLink } from "@/config/site";
+import { site } from "@/config/site";
+import { isPlaceholder, waLink } from "@/config/business";
+import { getBusiness } from "@/lib/settings/business";
 import { Logo } from "./Logo";
 import { Stamp } from "./Stamp";
 
-const isPlaceholder = (v: string) => /^\[.*\]$/.test(v);
 
 async function getCurrentYear() {
   "use cache";
@@ -15,11 +16,9 @@ async function getCurrentYear() {
 
 /** Footer on the deepest blue. Real contact details, placeholders flagged in amber. */
 export async function Footer() {
-  const year = await getCurrentYear();
-  const { address } = site;
-  const addressLine = [address.street, address.suburb, address.city, address.country]
-    .filter((p) => !isPlaceholder(p))
-    .join(", ");
+  const [year, b] = await Promise.all([getCurrentYear(), getBusiness()]);
+  const addressLine = [b.street, b.suburb, b.city, b.country].filter((p) => !isPlaceholder(p)).join(", ");
+  const whatsappLink = () => waLink(b);
 
   return (
     <footer className="grain border-t-2 border-electric bg-abyss pb-24 pt-16 sm:pb-16">
@@ -36,13 +35,13 @@ export async function Footer() {
           <h2 className="eyebrow mb-4">Contact</h2>
           <address className="flex flex-col gap-2 text-sm not-italic">
             <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="text-ice hover:text-sky">
-              WhatsApp {site.phone}
+              WhatsApp {b.phone}
             </a>
-            <a href={`tel:${site.phone}`} className="text-ice hover:text-sky">Call {site.phone}</a>
-            {isPlaceholder(site.email) ? (
-              <span className="text-warning">Email {site.email}</span>
+            <a href={`tel:${b.phone}`} className="text-ice hover:text-sky">Call {b.phone}</a>
+            {isPlaceholder(b.email) ? (
+              <span className="text-warning">Email {b.email}</span>
             ) : (
-              <a href={`mailto:${site.email}`} className="text-ice hover:text-sky">{site.email}</a>
+              <a href={`mailto:${b.email}`} className="text-ice hover:text-sky">{b.email}</a>
             )}
             <span className="text-muted">{addressLine}</span>
           </address>
@@ -71,8 +70,8 @@ export async function Footer() {
 
       <div className="container-site relative z-10 mt-12 flex flex-col gap-2 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:justify-between">
         <p>© {year} {site.name} ({site.altName}). All rights reserved.</p>
-        <p className={isPlaceholder(site.businessRegistration) ? "text-warning [overflow-wrap:anywhere]" : undefined}>
-          Reg. no. {site.businessRegistration}
+        <p className={isPlaceholder(b.businessRegistration) ? "text-warning [overflow-wrap:anywhere]" : undefined}>
+          Reg. no. {b.businessRegistration}
         </p>
       </div>
     </footer>

@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { siteUrl } from "@/config/seo";
-import { site } from "@/config/site";
+import { loadBusiness } from "@/lib/settings/business";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email/send";
 import { studioNoticeEmail } from "@/lib/email/templates";
@@ -15,8 +15,8 @@ export type ActionState = { status: "idle" } | { status: "ok"; message: string }
 /** Heads-up to the studio inbox. Never blocks the client's action if email fails. */
 async function notifyStudio(key: string, title: string, clientLabel: string, lines: string[], path: string) {
   try {
-    const { subject, html, text } = studioNoticeEmail({ title, clientLabel, lines, url: `${siteUrl}${path}` });
-    await sendEmail({ to: site.email, subject, html, text, template: "studio-notice", idempotencyKey: key });
+    const { subject, html, text } = await studioNoticeEmail({ title, clientLabel, lines, url: `${siteUrl}${path}` });
+    await sendEmail({ to: (await loadBusiness()).email, subject, html, text, template: "studio-notice", idempotencyKey: key });
   } catch (e) {
     console.error("[notify] failed", e);
   }

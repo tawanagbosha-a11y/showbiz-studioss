@@ -28,7 +28,7 @@ export function PortfolioGrid({ items, placeholders = 3 }: { items: PublicPortfo
       {items.map((p) => (
         <li key={p.slug}>
           <article className="flex flex-col gap-3">
-            <GrainImage src={p.coverImageKey ?? undefined} alt={p.coverAlt ?? p.title} ratio="4/3" />
+            <GrainImage src={p.coverImageKey ?? undefined} alt={p.coverAlt ?? p.title} ratio="4/3" unoptimized={p.coverImageKey?.startsWith("/media/")} />
             <div className="flex items-center gap-2"><Badge tone="sky">{industryLabel[p.industry]}</Badge></div>
             <h3 className="heading text-h3 text-ice">{p.title}</h3>
             <p className="text-sm text-muted"><span className="text-mist">{p.clientName}</span> · {p.summary}</p>

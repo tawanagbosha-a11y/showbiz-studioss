@@ -18,7 +18,7 @@ import { loginLinkEmail, resetPasswordEmail } from "@/lib/email/templates";
 import { requireClient } from "@/lib/portal/auth";
 
 export type LinkState = { status: "idle" } | { status: "sent" } | { status: "error"; message: string };
-export type FormState = { status: "idle" } | { status: "ok"; message?: string } | { status: "error"; message: string };
+export type FormState = { status: "idle" } | { status: "ok"; message?: string } | { status: "error"; message: string; email?: string };
 
 const TWO_FA_COOKIE = "sbz_2fa";
 const emailSchema = z.string().trim().toLowerCase().email();
@@ -54,7 +54,7 @@ export async function requestLoginLink(_prev: LinkState, form: FormData): Promis
   const user = await findClientUser(parsed.data);
   if (user && (await recentLinks(user.id)) < 5) {
     const token = await createLoginToken(db, user.id, "LOGIN");
-    const { subject, html, text } = loginLinkEmail({ name: user.client.name, url: `${siteUrl}/portal/verify?token=${token}`, minutes: LINK_LIFETIME.LOGIN / 60_000 });
+    const { subject, html, text } = await loginLinkEmail({ name: user.client.name, url: `${siteUrl}/portal/verify?token=${token}`, minutes: LINK_LIFETIME.LOGIN / 60_000 });
     await sendEmail({ to: user.email, subject, html, text, template: "login-link", idempotencyKey: `login:${token.slice(0, 16)}` });
   }
   return { status: "sent" };
@@ -72,9 +72,10 @@ export async function verifyLoginLink(_prev: LinkState, form: FormData): Promise
 export async function signInWithPassword(_prev: FormState, form: FormData): Promise<FormState> {
   const email = emailSchema.safeParse(form.get("email"));
   const password = String(form.get("password") ?? "");
-  if (!email.success || !password) return { status: "error", message: "Enter your email and password." };
+  const typed = String(form.get("email") ?? "").slice(0, 200); // keep it in the box after a mistake
+  if (!email.success || !password) return { status: "error", message: "Enter your email and password.", email: typed };
   const r = await passwordLogin(db, email.data, password);
-  if (!r.ok) return { status: "error", message: r.error };
+  if (!r.ok) return { status: "error", message: r.error, email: typed };
   return completeSignIn(r.userId, "password");
 }
 
@@ -99,7 +100,7 @@ export async function requestPasswordReset(_prev: LinkState, form: FormData): Pr
   const user = await findClientUser(parsed.data);
   if (user && (await recentLinks(user.id)) < 5) {
     const token = await createLoginToken(db, user.id, "RESET");
-    const { subject, html, text } = resetPasswordEmail({ name: user.client.name, url: `${siteUrl}/portal/reset?token=${token}`, minutes: LINK_LIFETIME.RESET / 60_000 });
+    const { subject, html, text } = await resetPasswordEmail({ name: user.client.name, url: `${siteUrl}/portal/reset?token=${token}`, minutes: LINK_LIFETIME.RESET / 60_000 });
     await sendEmail({ to: user.email, subject, html, text, template: "password-reset", idempotencyKey: `reset:${token.slice(0, 16)}` });
   }
   return { status: "sent" };

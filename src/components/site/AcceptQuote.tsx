@@ -5,9 +5,10 @@ import { acceptQuoteAction, type AcceptState } from "@/app/actions/accept";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Field";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppButton";
-import { whatsappLink } from "@/config/site";
+import { useWhatsApp } from "@/components/BusinessProvider";
 
 export function AcceptQuote({ token, number, depositLabel, depositPct }: { token: string; number: string; depositLabel: string; depositPct: number }) {
+  const whatsappLink = useWhatsApp();
   const [state, action, pending] = useActionState<AcceptState, FormData>(acceptQuoteAction, { status: "idle" });
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

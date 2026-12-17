@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { site } from "@/config/site";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AcceptQuote } from "@/components/site/AcceptQuote";
@@ -7,7 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 import { Section } from "@/components/ui/Section";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppButton";
-import { site, whatsappLink } from "@/config/site";
+import { waLink } from "@/config/business";
+import { getBusiness } from "@/lib/settings/business";
 import { db } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { getQuoteByToken, isExpired } from "@/lib/quotes/get";
@@ -17,6 +19,8 @@ export const metadata: Metadata = { title: "Your quote", robots: { index: false,
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 async function QuoteView({ params }: { params: PageProps<"/quote/[token]">["params"] }) {
+  const b = await getBusiness();
+  const whatsappLink = (m?: string) => waLink(b, m);
   const { token } = await params;
   const q = await getQuoteByToken(token);
   if (!q) notFound();
@@ -52,7 +56,7 @@ async function QuoteView({ params }: { params: PageProps<"/quote/[token]">["para
           <div className="sm:text-right">
             <p className="eyebrow mb-2">From</p>
             <p className="text-ice">{site.name}</p>
-            <p className="text-muted">{site.address.suburb}, {site.address.city} · {site.phone}</p>
+            <p className="text-muted">{b.suburb}, {b.city} · {b.phone}</p>
           </div>
         </div>
 

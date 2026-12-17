@@ -1,13 +1,16 @@
 import { Button } from "@/components/ui/Button";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppButton";
-import { whatsappLink } from "@/config/site";
+import { waLink } from "@/config/business";
+import { getBusiness } from "@/lib/settings/business";
 
-export function CtaBand({
+export async function CtaBand({
   title = "Got a project in mind?",
   body = "Tell us what you need and get a clear, written quote.",
   cta = "Get a quote",
   href = "/quote",
 }: { title?: string; body?: string; cta?: string; href?: string }) {
+  const b = await getBusiness();
+  const whatsappLink = () => waLink(b);
   return (
     <section aria-labelledby="cta-title" className="grain relative overflow-hidden border-y-2 border-electric bg-royal py-16 sm:py-20">
       <div aria-hidden className="halftone absolute inset-y-0 right-0 w-2/3" />

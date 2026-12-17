@@ -35,13 +35,39 @@ export async function getPortfolio(industry?: "SPORTS" | "FASHION" | "CORPORATE"
   cacheLife("hours");
   cacheTag("portfolio");
   try {
-    return await db.portfolioItem.findMany({
+    const rows = await db.portfolioItem.findMany({
       where: { published: true, clientApprovedAt: { not: null }, deletedAt: null, ...(industry ? { industry } : {}) },
-      orderBy: { sortOrder: "asc" },
-      select: { slug: true, title: true, clientName: true, industry: true, summary: true, coverImageKey: true, coverAlt: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      select: { id: true, slug: true, title: true, clientName: true, industry: true, summary: true, coverImageKey: true, coverAlt: true },
     });
+    // Uploaded covers live in private storage and are served by /media/portfolio/[id]
+    return rows.map(({ id, coverImageKey, ...r }) => ({
+      ...r,
+      coverImageKey: !coverImageKey ? null : coverImageKey.startsWith("/") ? coverImageKey : `/media/portfolio/${id}`,
+    }));
   } catch (e) {
     console.error("getPortfolio failed", e);
+    return [];
+  }
+}
+
+export type PublicTestimonial = { id: string; rating: number; body: string; credit: string; industry: string };
+
+/** Only reviews the client agreed to publish AND the studio chose to feature. Never edited. */
+export async function getTestimonials(): Promise<PublicTestimonial[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("testimonials");
+  try {
+    const rows = await db.review.findMany({
+      where: { deletedAt: null, approvedForPublicAt: { not: null }, featuredAt: { not: null }, body: { not: null } },
+      orderBy: { featuredAt: "desc" },
+      take: 6,
+      select: { id: true, rating: true, body: true, displayName: true, client: { select: { industry: true } } },
+    });
+    return rows.map((r) => ({ id: r.id, rating: r.rating, body: r.body!, credit: r.displayName || "Showbiz Studios client", industry: r.client.industry }));
+  } catch (e) {
+    console.error("getTestimonials failed", e);
     return [];
   }
 }

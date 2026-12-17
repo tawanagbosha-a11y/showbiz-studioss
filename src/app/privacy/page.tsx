@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { LegalPage } from "@/components/site/LegalPage";
 import { site } from "@/config/site";
+import { LegalPage } from "@/components/site/LegalPage";
+import { getBusiness } from "@/lib/settings/business";
 
 export const metadata: Metadata = { title: "Privacy policy", alternates: { canonical: "/privacy" } };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const b = await getBusiness();
   return (
     <LegalPage title="Privacy policy" updated="9 December 2026">
       <p>{site.name} respects your privacy. This policy explains what we collect, why, and your rights. It is written to meet Zimbabwe&apos;s Cyber and Data Protection Act, South Africa&apos;s POPIA, and the principles of the EU GDPR.</p>
@@ -21,7 +23,7 @@ export default function PrivacyPage() {
       <h2>How long we keep it</h2>
       <p>Enquiries that don&apos;t become projects: [RETENTION PERIOD: to be confirmed]. Client and billing records: as long as tax law requires.</p>
       <h2>Your rights</h2>
-      <p>You can ask to see, correct or delete your personal information, or withdraw consent, at any time. Contact us on WhatsApp {site.phone} or by email at {site.email}.</p>
+      <p>You can ask to see, correct or delete your personal information, or withdraw consent, at any time. Contact us on WhatsApp {b.phone} or by email at {b.email}.</p>
       <h2>Cookies</h2>
       <p>This site uses only the cookies needed to keep you signed in to your portal. No advertising trackers.</p>
     </LegalPage>

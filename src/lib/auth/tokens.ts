@@ -10,6 +10,7 @@ export const LINK_LIFETIME: Record<LoginTokenPurpose, number> = {
   WELCOME: 7 * 24 * 60 * 60 * 1000, // 7 days: welcome email may sit unread
   LOGIN: 20 * 60 * 1000, // 20 minutes
   RESET: 30 * 60 * 1000, // 30 minutes
+  ADMIN_SETUP: 24 * 60 * 60 * 1000, // 24 hours
 };
 
 /** Creates a one-time link token. Returns the raw token (goes in the email); only its hash is stored. */
