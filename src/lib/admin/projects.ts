@@ -1,3 +1,4 @@
+import { emit, type AppEvent } from "@/lib/automation/events";
 import type { PrismaClient, ProjectStatus, StageName, StageStatus } from "@prisma/client";
 import { nextSequenceId } from "@/lib/ids";
 import { STAGES } from "@/lib/portal/data";
@@ -58,7 +59,8 @@ export async function createProject(db: PrismaClient, p: { clientId: string; tit
 
 /** Sets one stage. Marking a stage DONE starts the next pending one, so clients always see where things are. */
 export async function setStage(db: PrismaClient, projectId: string, name: StageName, status: StageStatus, dueDate: Date | null, now = new Date()) {
-  return db.$transaction(async (tx) => {
+  const events: AppEvent[] = [];
+  await db.$transaction(async (tx) => {
     const stage = await tx.projectStage.findUnique({ where: { projectId_name: { projectId, name } } });
     if (!stage) throw new ProjectError("Stage not found.");
     await tx.projectStage.update({
@@ -69,13 +71,22 @@ export async function setStage(db: PrismaClient, projectId: string, name: StageN
         completedAt: status === "DONE" ? stage.completedAt ?? now : null,
       },
     });
+    if (stage.status !== status) events.push({ type: "project.stage_changed", projectId, stage: name, status, at: now });
     if (status === "DONE" && stage.status !== "DONE") {
       const next = await tx.projectStage.findFirst({ where: { projectId, position: { gt: stage.position }, status: "PENDING" }, orderBy: { position: "asc" } });
-      if (next) await tx.projectStage.update({ where: { id: next.id }, data: { status: "ACTIVE", startedAt: now } });
+      if (next) {
+        await tx.projectStage.update({ where: { id: next.id }, data: { status: "ACTIVE", startedAt: now } });
+        events.push({ type: "project.stage_changed", projectId, stage: next.name, status: "ACTIVE", at: now });
+      }
       // Finishing the "Delivered" stage marks the project delivered (unless already paid)
-      if (name === "DELIVERED") await tx.project.updateMany({ where: { id: projectId, status: { notIn: ["PAID", "CANCELLED"] } }, data: { status: "DELIVERED" } });
+      if (name === "DELIVERED") {
+        const { count } = await tx.project.updateMany({ where: { id: projectId, status: { notIn: ["PAID", "CANCELLED", "DELIVERED"] } }, data: { status: "DELIVERED" } });
+        if (count) events.push({ type: "project.delivered", projectId, at: now });
+      }
     }
   });
+  // Client update emails, final invoice, review request: queued once the change is saved
+  for (const e of events) await emit(db, e);
 }
 
 export const ACTIVE_PROJECT: ProjectStatus[] = ["AWAITING_DEPOSIT", "DEPOSIT_PAID", "IN_PROGRESS", "REVISIONS"];

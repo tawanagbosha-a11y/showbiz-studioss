@@ -1,6 +1,6 @@
 {
   "name": "showbiz-studios",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -13,7 +13,8 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "db:demo": "tsx prisma/demo.ts",
-    "admin:create": "tsx scripts/create-admin.ts"
+    "admin:create": "tsx scripts/create-admin.ts",
+    "jobs:work": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/jobs-worker.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

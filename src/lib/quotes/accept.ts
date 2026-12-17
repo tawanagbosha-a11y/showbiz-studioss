@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { emit } from "@/lib/automation/events";
 import { convertEnquiryToClient } from "@/lib/clients/onboard";
 
 export type AcceptResult =
@@ -8,7 +9,7 @@ export type AcceptResult =
 /**
  * Client accepts a quote: quote → ACCEPTED, lead → client (with SBZ ID, duplicate-safe).
  * Idempotent: accepting twice returns the same client.
- * Stage 8 adds: deposit invoice, payment link, project with default stages.
+ * The automation job (quote.accepted) then creates the project, deposit invoice and payment link.
  */
 export async function acceptQuote(db: PrismaClient, token: string, now = new Date()): Promise<AcceptResult> {
   const quote = await db.quote.findUnique({ where: { publicToken: token } });
@@ -36,5 +37,6 @@ export async function acceptQuote(db: PrismaClient, token: string, now = new Dat
       data: { action: "quote.accepted", entityType: "quote", entityId: quote.id, meta: { number: quote.number, clientId: client.clientId } },
     });
   }
+  await emit(db, { type: "quote.accepted", quoteId: quote.id }); // deduped: a second click queues nothing
   return { ok: true, clientDbId: client.id, clientId: client.clientId, newClient: created, alreadyAccepted };
 }

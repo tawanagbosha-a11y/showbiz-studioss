@@ -1,3 +1,4 @@
+import { emit } from "@/lib/automation/events";
 import type { InvoiceType, PaymentMethod, PrismaClient } from "@prisma/client";
 import { nextSequenceId } from "@/lib/ids";
 import { finalsUnlocked, invoiceTotals } from "@/lib/portal/billing";
@@ -59,7 +60,7 @@ export async function recordPayment(
   p: { invoiceId: string; method: PaymentMethod; amountMinor?: number; reference?: string | null; receivedAt?: Date },
 ) {
   const now = p.receivedAt ?? new Date();
-  return db.$transaction(async (tx) => {
+  const r = await db.$transaction(async (tx) => {
     const inv = await tx.invoice.findFirst({ where: { id: p.invoiceId, ...live }, include: { payments: { where: live } } });
     if (!inv) throw new BillingError("Invoice not found.");
     if (inv.status === "VOID") throw new BillingError("This invoice was voided.");
@@ -90,6 +91,11 @@ export async function recordPayment(
     }
     return { payment, fullyPaid, projectStatus, invoice: inv };
   });
+  // Deposit cleared: brief form to the client, note to the studio (queued, retried, once per project)
+  if (r.projectStatus === "DEPOSIT_PAID" && r.invoice.projectId) {
+    await emit(db, { type: "deposit.paid", projectId: r.invoice.projectId, invoiceId: r.invoice.id });
+  }
+  return r;
 }
 
 export async function voidInvoice(db: PrismaClient, id: string) {

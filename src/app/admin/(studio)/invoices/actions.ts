@@ -4,9 +4,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { AdminError, adminAction, type AdminResult } from "@/lib/admin/action";
 import { BillingError, createInvoice, markInvoiceSent, recordPayment, voidInvoice } from "@/lib/admin/billing";
-import { siteUrl } from "@/config/seo";
-import { sendEmail } from "@/lib/email/send";
-import { invoiceEmail } from "@/lib/email/templates";
+import { sendInvoiceEmail } from "@/lib/email/invoice-mail";
+import { emit } from "@/lib/automation/events";
 import { formatMoney } from "@/lib/money";
 
 const id = z.string().min(1);
@@ -37,15 +36,10 @@ export async function createInvoiceAction(_: AdminResult, f: FormData): Promise<
 export async function sendInvoiceAction(_: AdminResult, f: FormData): Promise<AdminResult> {
   return adminAction("invoice.sent", "invoice", () => wrap(async () => {
     const inv = await markInvoiceSent(db, id.parse(f.get("invoiceId")));
-    const full = await db.invoice.findUniqueOrThrow({ where: { id: inv.id }, include: { client: true, project: { select: { title: true, code: true } } } });
-    const mail = await invoiceEmail({
-      name: full.client.name, number: full.number, amount: formatMoney(full.amountMinor + full.taxMinor, full.currency),
-      project: full.project ? `${full.project.title} (${full.project.code})` : "your project",
-      dueDate: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(full.dueDate),
-      url: `${siteUrl}/portal/billing`, payment: "",
-    });
     // A new key per send, so "Send again" really re-sends (a reminder)
-    const r = await sendEmail({ to: full.client.email, ...mail, template: "invoice", idempotencyKey: `invoice:${full.id}:${Date.now()}` });
+    const r = await sendInvoiceEmail(db, inv.id, `invoice:${inv.id}:${Date.now()}`);
+    const full = r.invoice;
+    await emit(db, { type: "invoice.sent", invoiceId: inv.id, dueDate: inv.dueDate });
     if (r.status === "FAILED") throw new AdminError(`Marked as sent, but the email FAILED (${r.error}). Check email settings, then send again.`);
     return { id: inv.id, message: `${full.number} sent to ${full.client.email}.`, meta: { number: full.number } };
   }));

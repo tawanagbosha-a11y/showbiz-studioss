@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.8.0] - 2026-12-17 - Stage 8: Automation
+### Added
+- Postgres job queue (no paid service): unique keys, safe parallel workers, retries with backoff, failed-job view with Retry/Cancel.
+- Events and automations for the whole lifecycle: enquiry auto-reply + studio alert, quote reminders and expiry, accepted quote → project + deposit invoice, deposit paid → brief request, stage updates, revision-limit offer and extra-revision invoice, delivered → final invoice + review request, 3-step overdue reminders, weekly digest.
+- Admin → Automation: switches, timings, upcoming/failed/finished jobs, WhatsApp messages to send, "Run due jobs now".
+- WhatsApp click-to-chat drafts behind a provider interface (Business API can be added later).
+- 11 new editable email templates in brand styling.
+- `/api/cron/jobs` (protected by `CRON_SECRET`) and `npm run jobs:work`.
+- 22 new tests (133 total).
+### Changed
+- The client brief stays locked until the deposit is paid.
+- Overdue invoices are marked *Overdue* automatically.
+
+
 ## [0.7.0] - 2026-12-17 - Stage 7: Admin portal
 ### Added
 - Studio login with password + mandatory two-step sign-in (set up from a one-time link made by `npm run admin:create`), backup codes, 30-minute idle timeout, 12-hour cap, separate admin sessions.

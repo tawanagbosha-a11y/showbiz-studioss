@@ -1,5 +1,6 @@
 "use server";
 
+import { kickJobs } from "@/lib/automation/kick";
 import { db } from "@/lib/db";
 import { loadPricingConfig } from "@/lib/pricing/config";
 import { createQuoteFromRequest, quoteRequestSchema, type CreateQuoteResult } from "@/lib/quotes/create";
@@ -24,5 +25,7 @@ export async function requestQuote(input: unknown, honeypot: string): Promise<Cr
   }
 
   const config = await loadPricingConfig(); // fresh, uncached
-  return createQuoteFromRequest(db, config, parsed.data);
+  const r = await createQuoteFromRequest(db, config, parsed.data);
+  if (r.kind !== "error") kickJobs();
+  return r;
 }

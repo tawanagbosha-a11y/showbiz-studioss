@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { siteUrl } from "@/config/seo";
 import { loadBusiness } from "@/lib/settings/business";
+import { kickJobs } from "@/lib/automation/kick";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email/send";
 import { studioNoticeEmail } from "@/lib/email/templates";
@@ -46,6 +47,7 @@ export async function decideOnProofAction(_prev: ActionState, form: FormData): P
   if (decision === "CHANGES_REQUESTED") {
     await notifyStudio(`revision:${r.projectCode}:${r.revisionNumber}`, `Changes requested on ${r.projectCode} (revision ${r.revisionNumber}${r.isPaidExtra ? ", EXTRA" : ""})`, label(client), [notes], `/admin`);
   }
+  kickJobs();
   refresh();
   if (decision === "APPROVED") return { status: "ok", message: "Approved. Thank you!" };
   return {

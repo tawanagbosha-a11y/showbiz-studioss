@@ -3,6 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import type { User } from "@prisma/client";
+import { kickJobs } from "@/lib/automation/kick";
 import { audit, requireAdmin } from "./session";
 
 export type AdminResult = { ok: boolean; message: string; data?: unknown } | null;
@@ -25,6 +26,7 @@ export async function adminAction(
     await audit(admin.id, action, entityType, r.id, r.meta);
     r.tags?.forEach((t) => updateTag(t));
     refresh();
+    kickJobs(); // any automation the change queued (deposit, stage email…) runs right after the response
     return { ok: true, message: r.message, data: r.data };
   } catch (e) {
     unstable_rethrow(e); // let redirects (e.g. session expired) through

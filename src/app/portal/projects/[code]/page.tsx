@@ -119,6 +119,11 @@ async function ProjectView({ params }: { params: PageProps<"/portal/projects/[co
               )))}
             </dl>
           </div>
+        ) : p.status === "AWAITING_DEPOSIT" ? (
+          <div className="rounded-sm border border-line bg-midnight p-6">
+            <p className="text-mist">The brief opens as soon as your deposit is paid. We&apos;ll email you the moment it&apos;s ready.</p>
+            <Link href="/portal/billing" className="mt-4 inline-block font-bold text-sky underline underline-offset-4">See my invoices</Link>
+          </div>
         ) : (
           <BriefForm code={p.code} sections={sections} answers={answers} />
         )}

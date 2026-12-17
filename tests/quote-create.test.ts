@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PrismaClient } from "@prisma/client";
+import { deleteJobsFor } from "./helpers";
 
 vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
 
@@ -19,6 +20,7 @@ async function cleanup() {
   const enquiries = await db.enquiry.findMany({ where: { email: EMAIL }, select: { id: true } });
   const ids = enquiries.map((e) => e.id);
   const quotes = await db.quote.findMany({ where: { enquiryId: { in: ids } }, select: { id: true } });
+  await deleteJobsFor(db, [...ids, ...quotes.map((q) => q.id)]);
   await db.activityLog.deleteMany({ where: { entityId: { in: [...ids, ...quotes.map((q) => q.id)] } } });
   await db.quoteItem.deleteMany({ where: { quoteId: { in: quotes.map((q) => q.id) } } });
   await db.quote.deleteMany({ where: { id: { in: quotes.map((q) => q.id) } } });

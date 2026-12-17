@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { statusEvents } from "@/lib/automation/status";
 import { db } from "@/lib/db";
 import { AdminError, adminAction, type AdminResult } from "@/lib/admin/action";
 import { PIPELINE, PIPELINE_LABEL, statusForColumn } from "@/lib/admin/pipeline";
@@ -17,6 +18,7 @@ export async function moveCard(_: AdminResult, f: FormData): Promise<AdminResult
       const p = await db.project.findFirst({ where: { id: d.id, deletedAt: null } });
       if (!p) throw new AdminError("Project not found.");
       await db.project.update({ where: { id: d.id }, data: { status } });
+      await statusEvents(d.id, p.status, status);
       return { id: d.id, message: `${p.code} → ${d.to === "CANCELLED" ? "Cancelled" : PIPELINE_LABEL[d.to as keyof typeof PIPELINE_LABEL]}.`, meta: { code: p.code, from: p.status, to: status } };
     });
   }

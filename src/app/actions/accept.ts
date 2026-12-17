@@ -1,5 +1,6 @@
 "use server";
 
+import { kickJobs } from "@/lib/automation/kick";
 import { db } from "@/lib/db";
 import { sendWelcome } from "@/lib/clients/welcome";
 import { acceptQuote } from "@/lib/quotes/accept";
@@ -22,6 +23,7 @@ export async function acceptQuoteAction(_prev: AcceptState, form: FormData): Pro
   }
   // New client → welcome email with their ID and portal setup link (sent once, ever)
   const mail = res.newClient ? await sendWelcome(res.clientDbId) : null;
+  kickJobs(); // project + deposit invoice within seconds
   return {
     status: "accepted",
     clientId: res.clientId,

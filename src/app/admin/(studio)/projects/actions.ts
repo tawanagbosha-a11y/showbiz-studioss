@@ -2,6 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { statusEvents } from "@/lib/automation/status";
 import { db } from "@/lib/db";
 import { AdminError, adminAction, type AdminResult } from "@/lib/admin/action";
 import { BillingError, draftBalanceInvoice } from "@/lib/admin/billing";
@@ -67,6 +68,7 @@ export async function updateProjectAction(_: AdminResult, f: FormData): Promise<
     }).parse(Object.fromEntries(f));
     const before = await db.project.findUniqueOrThrow({ where: { id: d.id } });
     await db.project.update({ where: { id: d.id }, data: { title: d.title, status: d.status, revisionLimit: d.revisionLimit, dueDate: d.dueDate } });
+    await statusEvents(d.id, before.status, d.status);
     return { id: d.id, message: "Saved.", meta: { code: before.code, ...(before.status !== d.status ? { from: before.status, to: d.status } : {}) } };
   });
 }

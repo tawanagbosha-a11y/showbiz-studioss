@@ -2,6 +2,8 @@
 
 import { PRIVACY_VERSION } from "@/config/legal";
 import { findDuplicateClients } from "@/lib/clients/onboard";
+import { emit } from "@/lib/automation/events";
+import { kickJobs } from "@/lib/automation/kick";
 import { db } from "@/lib/db";
 import { normalizePhone } from "@/lib/phone";
 import { enquirySchema, type EnquiryState } from "@/lib/validation/enquiry";
@@ -84,6 +86,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     data: { action: "enquiry.created", entityType: "enquiry", entityId: enquiry.id, meta: { services: d.services } },
   });
 
-  // Stage 8: auto-reply email + admin notification are triggered from here.
+  await emit(db, { type: "enquiry.created", enquiryId: enquiry.id });
+  kickJobs(); // auto-reply goes out seconds after the page responds
   return { status: "success", firstName: d.name.split(" ")[0] };
 }

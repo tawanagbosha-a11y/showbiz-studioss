@@ -106,3 +106,22 @@ Logos in `public/brand/`: `logo-ice-knockout` (default, letters show the page bl
 - **CSV exports** open in Excel/Sheets/Xero/QuickBooks; cells that look like formulas are neutralised.
 - **Later:** team members with roles (designer, account manager).
 
+
+### Automation (Stage 8)
+- **What runs by itself** (switch each on/off in *Admin → Automation*):
+  1. New enquiry/quote → auto-reply to the client (with quote link + WhatsApp link) and an alert to the studio.
+  2. Quote sent → reminders after 2 and 5 days (editable), then it expires and the client is told. With 3-day validity the day-5 reminder is skipped.
+  3. Quote accepted → client + SBZ ID, project with 6 stages, deposit invoice emailed with the portal payment link.
+  4. Deposit paid → brief form opens (locked before), client asked to fill it, studio told.
+  5. Stage becomes active → the client gets an update.
+  6. Last included revision used → client offered an extra round at the *Extra revision* price in Rates; beyond the limit → extra invoice. (Off until that rate has a price and is active.)
+  7. Delivered → final (balance) invoice; files unlock when paid; review request 7 days later.
+  8. Overdue invoice → 3 polite reminders (1, 7, 14 days after due), email + WhatsApp.
+  9. Weekly digest (Monday 08:00 Harare): pipeline, money in, money owed, stuck projects.
+- **Safe by design:** every job has a unique key, so the same event never sends twice; each run is logged on the Automation page with its result. Failures retry after 1, 5, 30 and 120 minutes, then show under *Failed* with a Retry button. Handlers re-check the facts when they run (a reminder for a paid invoice is skipped).
+- **Email wording** for every automated email is editable in *Settings → Email wording*.
+- **WhatsApp:** messages are saved as prefilled click-to-chat links under *Automation → WhatsApp to send* (free; one tap). The code has a provider interface, so the WhatsApp Business API can be plugged in later without a rewrite. It's paid, so it stays off until you approve it.
+- **Running timed jobs:** instant jobs run straight after the click that caused them. Timed ones (reminders, expiry, digest) need one of:
+  - a scheduler calling `GET /api/cron/jobs` with `Authorization: Bearer $CRON_SECRET` every 5 minutes (most hosts have a free cron), or
+  - `npm run jobs:work` running on the server (`-- --once` for a single pass).
+  Without either, use *Run due jobs now* on the Automation page.

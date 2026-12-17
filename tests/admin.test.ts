@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
+import { deleteJobsFor } from "./helpers";
 import { csvCell, toCsv } from "@/lib/admin/csv";
 import { toUsdMinor } from "@/lib/admin/fx";
 import { computeReport } from "@/lib/admin/reports";
@@ -112,6 +113,8 @@ async function cleanup() {
   const ids = clients.map((c) => c.id);
   const pids = (await db.project.findMany({ where: { clientId: { in: ids } }, select: { id: true } })).map((p) => p.id);
   const iids = (await db.invoice.findMany({ where: { clientId: { in: ids } }, select: { id: true } })).map((i) => i.id);
+  const qids = (await db.quote.findMany({ where: { clientId: { in: ids } }, select: { id: true } })).map((q) => q.id);
+  await deleteJobsFor(db, [...pids, ...iids, ...qids]);
   await db.payment.deleteMany({ where: { invoiceId: { in: iids } } });
   await db.invoice.deleteMany({ where: { id: { in: iids } } });
   await db.projectStage.deleteMany({ where: { projectId: { in: pids } } });

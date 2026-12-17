@@ -1,3 +1,4 @@
+import { emit } from "@/lib/automation/events";
 import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
@@ -76,6 +77,7 @@ export async function createQuoteFromRequest(
   if (req.items.length === 0) {
     const enquiry = await db.enquiry.create({ data: { ...enquiryData, services: req.unpricedServices } });
     await db.activityLog.create({ data: { action: "enquiry.created", entityType: "enquiry", entityId: enquiry.id } });
+    await emit(db, { type: "enquiry.created", enquiryId: enquiry.id });
     return { kind: "enquiry" };
   }
 
@@ -136,5 +138,8 @@ export async function createQuoteFromRequest(
     return q;
   });
 
+  // Auto-reply (with the quote link), studio alert, reminders and expiry
+  await emit(db, { type: "enquiry.created", enquiryId: quote.enquiryId!, quoteId: quote.id });
+  await emit(db, { type: "quote.sent", quoteId: quote.id, sentAt: now, validUntil });
   return { kind: "quote", token: quote.publicToken, number: quote.number };
 }

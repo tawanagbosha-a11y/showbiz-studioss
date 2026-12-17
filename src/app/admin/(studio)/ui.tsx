@@ -51,6 +51,7 @@ const STATUS_TONE: Record<string, "electric" | "sky" | "ice" | "placeholder"> = 
   NEW: "ice", DRAFT: "placeholder", SENT: "sky", PAID: "ice", OVERDUE: "placeholder", VOID: "placeholder",
   AWAITING_DEPOSIT: "placeholder", DEPOSIT_PAID: "sky", IN_PROGRESS: "electric", REVISIONS: "electric", DELIVERED: "sky", CANCELLED: "placeholder",
   ACTIVE: "electric", DONE: "ice", PENDING: "placeholder", ACCEPTED: "ice", DECLINED: "placeholder", EXPIRED: "placeholder",
+  RUNNING: "electric", SKIPPED: "placeholder", FAILED: "placeholder", SUGGESTED: "sky", DISMISSED: "placeholder",
 };
 export const statusLabel = (s: string) => s.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 export function StatusBadge({ status, label }: { status: string; label?: string }) {

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
+import { deleteJobsFor } from "./helpers";
 import { normalizePhone } from "@/lib/phone";
 import { convertEnquiryToClient, findDuplicateClients } from "@/lib/clients/onboard";
 import { consumeLoginToken, createLoginToken, hashToken } from "@/lib/auth/tokens";
@@ -17,6 +18,7 @@ async function cleanup() {
   const ids = clients.map((c) => c.id);
   const enq = await db.enquiry.findMany({ where: { email: { endsWith: DOMAIN } }, select: { id: true } });
   const quotes = await db.quote.findMany({ where: { enquiryId: { in: enq.map((e) => e.id) } }, select: { id: true } });
+  await deleteJobsFor(db, quotes.map((q) => q.id));
   await db.emailOutbox.deleteMany({ where: { OR: [{ to: { endsWith: DOMAIN } }, { idempotencyKey: { startsWith: "test:" } }] } });
   await db.activityLog.deleteMany({ where: { entityId: { in: [...ids, ...quotes.map((q) => q.id), ...enq.map((e) => e.id)] } } });
   await db.quoteItem.deleteMany({ where: { quoteId: { in: quotes.map((q) => q.id) } } });

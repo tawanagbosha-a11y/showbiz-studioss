@@ -613,3 +613,66 @@ model EmailOutbox {
   @@index([status])
   @@map("email_outbox")
 }
+
+// ---------- Automation (Stage 8) ----------
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  SKIPPED // ran, but nothing to do (e.g. quote already accepted, automation switched off)
+  FAILED // gave up after maxAttempts
+  CANCELLED
+}
+
+// Postgres-backed job queue: no extra service to pay for. Workers claim jobs with
+// FOR UPDATE SKIP LOCKED, so two workers never run the same job.
+model Job {
+  id          String    @id @default(cuid())
+  type        String // e.g. "quote.reminder"
+  payload     Json
+  dedupeKey   String    @unique // same key = the same job, never queued twice
+  status      JobStatus @default(PENDING)
+  runAt       DateTime  @default(now())
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  lockedAt    DateTime?
+  lastError   String?
+  result      String? // short human note: "emailed", "skipped: already paid"
+  doneAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, runAt])
+  @@map("jobs")
+}
+
+enum WhatsAppStatus {
+  SUGGESTED // click-to-chat link ready for the studio to send by hand
+  SENT
+  DISMISSED
+  FAILED
+}
+
+// WhatsApp outbox. Today: prefilled click-to-chat links the studio sends with one tap.
+// Later: the WhatsApp Business API provider sends them directly (same rows, status SENT).
+model WhatsAppMessage {
+  id          String         @id @default(cuid())
+  dedupeKey   String         @unique
+  to          String // +263784948555
+  body        String
+  link        String? // wa.me link (click-to-chat provider)
+  provider    String // "link" now; "cloud-api" later
+  providerRef String?
+  status      WhatsAppStatus @default(SUGGESTED)
+  context     String // what triggered it, e.g. "quote.reminder"
+  clientId    String?
+  label       String // who it's for, shown in admin: "Rudo Moyo · Q-2026-0001"
+  error       String?
+  sentAt      DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([status, createdAt])
+  @@map("whatsapp_messages")
+}

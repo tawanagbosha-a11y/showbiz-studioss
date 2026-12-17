@@ -120,3 +120,25 @@ ${button(p.url, "Open")}`);
   const text = `${p.title}\n${p.clientLabel}\n\n${p.lines.join("\n\n")}\n\n${p.url}`;
   return { subject, html, text };
 }
+
+/**
+ * Any automated email: editable subject + opening (Settings > Email wording), then optional
+ * detail lines, a button and small print. Used by the Stage 8 automations.
+ */
+export async function automatedEmail(
+  key: EmailTemplateKey,
+  vars: Record<string, string>,
+  body: { heading?: string; lines?: string[]; button?: { url: string; label: string }; small?: string; whatsapp?: boolean } = {},
+) {
+  const { b, subject, intro } = await wording(key, vars);
+  const wa = body.whatsapp ? `Prefer WhatsApp? Message us: ${waLink(b)}` : "";
+  const html = layout(b, subject, `
+${body.heading ? h1(body.heading) : ""}
+${para(intro)}
+${(body.lines ?? []).map((l) => para(l)).join("")}
+${body.button ? button(body.button.url, body.button.label) : ""}
+${body.whatsapp ? `<p style="margin:0 0 16px;">Prefer WhatsApp? <a href="${esc(waLink(b))}" style="color:#8dbbff;">Message us on ${esc(b.phone)}</a>.</p>` : ""}
+${body.small ? small(body.small) : ""}`);
+  const text = [intro, ...(body.lines ?? []), body.button ? `${body.button.label}: ${body.button.url}` : "", wa, body.small ?? ""].filter(Boolean).join("\n\n");
+  return { subject, html, text, intro };
+}

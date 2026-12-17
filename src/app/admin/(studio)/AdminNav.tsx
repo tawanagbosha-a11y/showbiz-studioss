@@ -12,6 +12,7 @@ const links = [
   { href: "/admin/projects", label: "Projects" },
   { href: "/admin/invoices", label: "Invoices" },
   { href: "/admin/reports", label: "Reports" },
+  { href: "/admin/automation", label: "Automation" },
   { href: "/admin/portfolio", label: "Portfolio" },
   { href: "/admin/testimonials", label: "Testimonials" },
   { href: "/admin/rates", label: "Rates" },

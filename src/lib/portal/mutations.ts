@@ -1,3 +1,4 @@
+import { emit, type AppEvent } from "@/lib/automation/events";
 import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
@@ -23,6 +24,7 @@ export async function saveBrief(db: PrismaClient, who: Who, code: string, raw: R
   const project = await ownProject(db, who.clientId, code);
   if (!project) return NOT_FOUND;
   if (project.briefSubmittedAt) return { ok: false, error: "This brief was already sent. Message us to change anything." };
+  if (project.status === "AWAITING_DEPOSIT") return { ok: false, error: "The brief opens once your deposit is paid." };
   const answers: BriefAnswers = {};
   const missing: string[] = [];
   for (const section of briefSectionsFor(project.serviceSlugs)) {
@@ -55,7 +57,8 @@ export async function decideOnProof(
 ): Promise<Result<{ revisionNumber?: number; isPaidExtra?: boolean; projectCode: string }>> {
   const text = notes.trim().slice(0, 4000);
   if (decision === "CHANGES_REQUESTED" && text.length < 5) return { ok: false, error: "Tell us what to change, so we get it right." };
-  return db.$transaction(async (tx) => {
+  let rev: AppEvent | null = null;
+  const result = await db.$transaction(async (tx) => {
     const file = await tx.file.findFirst({
       where: { id: fileId, ...live, kind: "DELIVERABLE", project: { clientId: who.clientId, ...live } },
       select: { id: true, filename: true, project: { select: { id: true, code: true, revisionLimit: true } } },
@@ -75,12 +78,16 @@ export async function decideOnProof(
       select: { revisionsUsed: true, revisionLimit: true },
     });
     const isPaidExtra = p.revisionsUsed > p.revisionLimit;
-    await tx.revision.create({
+    const revision = await tx.revision.create({
       data: { projectId: file.project.id, number: p.revisionsUsed, notes: `On "${file.filename}": ${text}`, isPaidExtra },
     });
+    rev = { type: "revision.requested", revisionId: revision.id, projectId: file.project.id, number: p.revisionsUsed, limit: p.revisionLimit, isPaidExtra };
     await tx.activityLog.create({ data: { actorId: who.userId, action: "proof.changes_requested", entityType: "file", entityId: file.id, meta: { revision: p.revisionsUsed, isPaidExtra } } });
     return { ok: true as const, revisionNumber: p.revisionsUsed, isPaidExtra, projectCode: file.project.code };
   });
+  // Last included round used → offer a paid extra; beyond it → extra-revision invoice
+  if (rev) await emit(db, rev);
+  return result;
 }
 
 // ---------- Messages ----------

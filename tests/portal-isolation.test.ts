@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
+import { deleteJobsFor } from "./helpers";
 import {
   getBilling, getDashboard, getDownloadableFile, getInvoiceForClient, getProject, markStudioMessagesRead,
 } from "@/lib/portal/data";
@@ -52,6 +53,8 @@ async function cleanup() {
   const projects = await db.project.findMany({ where: { clientId: { in: ids } }, select: { id: true } });
   const pids = projects.map((p) => p.id);
   const invoices = await db.invoice.findMany({ where: { clientId: { in: ids } }, select: { id: true } });
+  const revs = await db.revision.findMany({ where: { projectId: { in: pids } }, select: { id: true } });
+  await deleteJobsFor(db, [...pids, ...revs.map((r) => r.id), ...invoices.map((i) => i.id)]);
   await db.activityLog.deleteMany({ where: { OR: [{ entityId: { in: [...pids, ...ids] } }, { actor: { email: { startsWith: TAG } } }] } });
   await db.message.deleteMany({ where: { projectId: { in: pids }, parentId: { not: null } } });
   await db.message.deleteMany({ where: { projectId: { in: pids } } });
