@@ -76,3 +76,12 @@ Logos in `public/brand/`: `logo-ice-knockout` (default, letters show the page bl
 - A service with no active price shows as "priced on request"; requests for those become enquiries.
 - Quotes: `/quote/<token>` (private link) and `/quote/<token>/pdf`.
 - Database changes: never run `prisma migrate reset` on real data. Generate migrations with `prisma migrate dev` (interactive) or `prisma migrate diff`.
+
+### Client onboarding (Stage 5)
+- **Two ways in:** a visitor accepts their quote at `/quote/<token>` (tick the terms box) → client created instantly; or you approve a lead at `/admin/leads`.
+- **Client IDs:** `SBZ-YYYY-0001`, never reused, safe under simultaneous sign-ups.
+- **Duplicates:** matched by email (any case) then phone (any format: `077 123 4567` = `+263 77 123 4567`). A match links to the existing client and only fills in blanks; nothing is overwritten. Admin sees "Possible existing client" before approving.
+- **Welcome email:** client ID + a set-up link (valid 7 days, works once). Sent once per client (outbox in `email_outbox`); resend from `/admin/clients`.
+- **Client portal:** `/portal/login` emails a sign-in link (20 min, works once, max 5/hour, same reply whether or not the email exists). Links open a "Continue" page first so email scanners can't use them up. Sessions last 30 days. Only hashes of links/sessions are stored.
+- **Email setup:** without `RESEND_API_KEY` emails are printed to the server log (dev). See `.env.example`.
+- Consent time + privacy-policy version are copied from the enquiry onto the client.

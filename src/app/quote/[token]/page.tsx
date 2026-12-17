@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AcceptQuote } from "@/components/site/AcceptQuote";
 import { Badge } from "@/components/ui/Stamp";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
@@ -97,15 +98,24 @@ async function QuoteView({ params }: { params: PageProps<"/quote/[token]">["para
         </div>
       </div>
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Button href={`/quote/${token}/pdf`} size="lg" prefetch={false}>Download PDF</Button>
-        {!expired ? (
-          <Button href={whatsappLink(`Hi Showbiz Studios, I'd like to go ahead with quote ${q.number}.`)} variant="whatsapp" size="lg">
-            <WhatsAppIcon /> Accept on WhatsApp
-          </Button>
-        ) : (
-          <Button href="/quote" variant="secondary" size="lg">Request a new quote</Button>
-        )}
+      <div className="mt-8 flex flex-col gap-6">
+        {q.status === "ACCEPTED" ? (
+          <p role="status" className="rounded-sm border-2 border-success px-5 py-4 text-success">
+            Accepted on {dateFmt.format(q.acceptedAt ?? q.updatedAt)}. Thank you!
+          </p>
+        ) : !expired ? (
+          <AcceptQuote token={token} number={q.number} depositPct={q.depositPct} depositLabel={m(q.depositMinor)} />
+        ) : null}
+        <div className="flex flex-wrap gap-3">
+          <Button href={`/quote/${token}/pdf`} size="lg" variant="secondary" prefetch={false}>Download PDF</Button>
+          {!expired ? (
+            <Button href={whatsappLink(`Hi Showbiz Studios, I have a question about quote ${q.number}.`)} variant="whatsapp" size="lg">
+              <WhatsAppIcon /> Ask on WhatsApp
+            </Button>
+          ) : (
+            <Button href="/quote" variant="secondary" size="lg">Request a new quote</Button>
+          )}
+        </div>
       </div>
       <p className="mt-4 text-sm text-muted">Save this page: the link is private to you. We reply within one working day.</p>
     </article>

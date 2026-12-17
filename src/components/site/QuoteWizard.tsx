@@ -106,6 +106,8 @@ export function QuoteWizard({
       company: String(form.get("company") ?? ""),
       message: String(form.get("message") ?? ""),
       source: String(form.get("source") ?? ""),
+      city: String(form.get("city") ?? ""),
+      socialHandles: String(form.get("socialHandles") ?? ""),
       consent: form.get("consent") === "on",
       industry, country, currency, items, unpricedServices: unpriced, rush,
     };
@@ -303,8 +305,10 @@ export function QuoteWizard({
           <Input label="Your name" name="name" required autoComplete="name" />
           <Input label="Company / club / label" name="company" autoComplete="organization" />
           <Input label="Email" name="email" type="email" required autoComplete="email" />
-          <Input label="Phone / WhatsApp" name="phone" type="tel" inputMode="tel" autoComplete="tel" hint="With country code, e.g. +263 77 123 4567" />
+          <Input label="Phone / WhatsApp" name="phone" type="tel" inputMode="tel" autoComplete="tel" hint="e.g. 077 123 4567 or +263 77 123 4567" />
           <Select label="Country" name="country" required options={COUNTRIES} value={country} onChange={(e) => onCountry(e.target.value)} />
+          <Input label="City / town" name="city" autoComplete="address-level2" />
+          <Input label="Social media handles" name="socialHandles" hint="e.g. @yourclub, tiktok.com/@yourclub" />
           <Select label="Show prices in" name="currency" options={currencies.map((c) => ({ value: c, label: c }))} value={currency}
             onChange={(e) => { setCurrency(e.target.value); setCurrencyTouched(true); }} />
           <Textarea label="Anything else we should know?" name="message" hint="Deadlines, colours, references, sponsors…" className="sm:col-span-2" />

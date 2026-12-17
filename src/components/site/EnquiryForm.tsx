@@ -85,9 +85,11 @@ export function EnquiryForm({
       <Input label="Your name" name="name" required autoComplete="name" defaultValue={val("name")} error={err.name} />
       <Input label="Company / club / label" name="company" autoComplete="organization" defaultValue={val("company")} error={err.company} />
       <Input label="Email" name="email" type="email" required autoComplete="email" defaultValue={val("email")} error={err.email} />
-      <Input label="Phone / WhatsApp" name="phone" type="tel" inputMode="tel" autoComplete="tel" hint="With country code, e.g. +263 77 123 4567" defaultValue={val("phone")} error={err.phone} />
+      <Input label="Phone / WhatsApp" name="phone" type="tel" inputMode="tel" autoComplete="tel" hint="e.g. 077 123 4567 or +263 77 123 4567" defaultValue={val("phone")} error={err.phone} />
       <Select label="Industry" name="industry" required options={industries} defaultValue={val("industry", defaultIndustry)} error={err.industry} />
       <Select label="Country" name="country" required options={countries} defaultValue={val("country")} error={err.country} />
+      <Input label="City / town" name="city" autoComplete="address-level2" defaultValue={val("city")} />
+      <Input label="Social media handles" name="socialHandles" hint="e.g. @yourclub, tiktok.com/@yourclub" defaultValue={val("socialHandles")} />
 
       {variant === "quote" && services && (
         <fieldset className="flex flex-col gap-3 sm:col-span-2">

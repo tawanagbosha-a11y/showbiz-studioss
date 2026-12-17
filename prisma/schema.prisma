@@ -129,6 +129,8 @@ model User {
   twoFactorSecret String?
   lastLoginAt  DateTime?
   client       Client?
+  sessions     Session[]
+  loginTokens  LoginToken[]
   messages     Message[]
   activity     ActivityLog[]
   createdAt    DateTime  @default(now())
@@ -158,6 +160,7 @@ model Client {
   tags           String[]
   notes          String?
   consentAt      DateTime? // data-processing consent (POPIA / GDPR)
+  consentVersion String?   // which privacy notice they agreed to
   enquiries      Enquiry[]
   quotes         Quote[]
   projects       Project[]
@@ -194,12 +197,15 @@ model Enquiry {
   company   String?
   industry  Industry
   country   String        @db.Char(2)
+  city      String?
+  socialHandles String[]
   message   String?
   services  String[]      // service slugs they're interested in
   timeline  String?
   source    String?
   status    EnquiryStatus @default(NEW)
   consentAt DateTime?
+  consentVersion String?
   quotes    Quote[]
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
@@ -520,4 +526,69 @@ model PortfolioItem {
 
   @@index([published, sortOrder])
   @@map("portfolio_items")
+}
+
+// ---------- Auth (Stage 5) ----------
+
+// Logged-in browser session. Only a SHA-256 hash of the cookie value is stored.
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+enum LoginTokenPurpose {
+  WELCOME // first-time portal setup link in the welcome email
+  LOGIN   // "email me a sign-in link"
+}
+
+// One-time sign-in links. Only the hash is stored; each works once and expires.
+model LoginToken {
+  id        String            @id @default(cuid())
+  tokenHash String            @unique
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   LoginTokenPurpose
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime          @default(now())
+
+  @@index([userId, createdAt])
+  @@map("login_tokens")
+}
+
+// ---------- Email (Stage 5; templates + queue in Stage 8) ----------
+
+enum EmailStatus {
+  QUEUED
+  SENT    // accepted by the provider
+  LOGGED  // dev mode: no provider configured, printed to the server log
+  FAILED
+}
+
+// Every email we send, once. idempotencyKey (e.g. "welcome:<clientId>") stops duplicates.
+model EmailOutbox {
+  id             String      @id @default(cuid())
+  idempotencyKey String      @unique
+  to             String
+  subject        String
+  template       String
+  status         EmailStatus @default(QUEUED)
+  providerId     String?
+  error          String?
+  attempts       Int         @default(0)
+  sentAt         DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([status])
+  @@map("email_outbox")
 }

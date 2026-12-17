@@ -5,9 +5,13 @@ import { nextSequenceId } from "@/lib/ids";
 import { calculateQuote, PricingError } from "@/lib/pricing/engine";
 import type { PricingConfig } from "@/lib/pricing/types";
 import { LAUNCH_COUNTRIES } from "@/config/locale";
+import { PRIVACY_VERSION } from "@/config/legal";
+import { findDuplicateClients } from "@/lib/clients/onboard";
+import { normalizePhone } from "@/lib/phone";
+import { socialHandles } from "@/lib/validation/socials";
 
 const phone = z.string().trim().transform((v) => v.replace(/[\s()-]/g, ""))
-  .refine((v) => v === "" || /^\+?[1-9]\d{6,14}$/.test(v), "Enter a valid phone number, with country code (e.g. +263…).");
+  .refine((v) => v === "" || /^(\+|00)?\d{7,15}$/.test(v), "Enter a valid phone number, e.g. 077 123 4567 or +263 77 123 4567.");
 
 /**
  * What the browser may send. Note: NO prices or totals. The server works those out itself.
@@ -20,6 +24,8 @@ export const quoteRequestSchema = z.object({
   industry: z.enum(["SPORTS", "FASHION", "CORPORATE", "OTHER"], { message: "Please choose an industry." }),
   country: z.string().trim().toUpperCase()
     .refine((c) => (LAUNCH_COUNTRIES as readonly string[]).includes(c) || c === "OTHER", "Please choose a country."),
+  city: z.string().trim().max(80).default(""),
+  socialHandles,
   currency: z.string().trim().toUpperCase().length(3),
   items: z.array(z.object({ code: z.string().max(60), quantity: z.number().int() })).max(30),
   unpricedServices: z.array(z.string().max(60)).max(20).default([]),
@@ -48,13 +54,18 @@ export async function createQuoteFromRequest(
     return { kind: "error", message: "Choose at least one service.", field: "items" };
   }
 
+  const existing = (await findDuplicateClients(db, { email: req.email, phone: req.phone, country })).find((m) => m.reason === "email");
   const enquiryData = {
+    clientId: existing?.id,
     name: req.name,
     email: req.email,
-    phone: req.phone || null,
+    phone: normalizePhone(req.phone, country) ?? (req.phone || null),
     company: req.company || null,
     industry: req.industry,
     country,
+    city: req.city || null,
+    socialHandles: req.socialHandles,
+    consentVersion: PRIVACY_VERSION,
     message: req.message || null,
     source: req.source || null,
     timeline: req.rush ? "rush" : "standard",
@@ -90,6 +101,7 @@ export async function createQuoteFromRequest(
         number,
         publicToken: token,
         enquiryId: enquiry.id,
+        clientId: existing?.id,
         status: "SENT",
         sentAt: now,
         country,

@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { LAUNCH_COUNTRIES } from "@/config/locale";
+import { socialHandles } from "./socials";
 
 const phone = z
   .string()
   .trim()
   .transform((v) => v.replace(/[\s()-]/g, ""))
-  .refine((v) => v === "" || /^\+?[1-9]\d{6,14}$/.test(v), "Enter a valid phone number, with country code (e.g. +263…).");
+  .refine((v) => v === "" || /^(\+|00)?\d{7,15}$/.test(v), "Enter a valid phone number, e.g. 077 123 4567 or +263 77 123 4567.");
 
 export const enquirySchema = z.object({
   name: z.string().trim().min(2, "Please enter your name.").max(120),
@@ -18,6 +19,8 @@ export const enquirySchema = z.object({
     .trim()
     .toUpperCase()
     .refine((c) => (LAUNCH_COUNTRIES as readonly string[]).includes(c) || c === "OTHER", "Please choose a country."),
+  city: z.string().trim().max(80).optional().default(""),
+  socialHandles,
   services: z.array(z.string().max(60)).max(10).default([]),
   timeline: z.string().trim().max(60).optional().default(""),
   message: z.string().trim().max(4000).optional().default(""),

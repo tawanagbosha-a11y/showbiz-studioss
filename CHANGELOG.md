@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0] - 2026-12-17 - Stage 5: Client onboarding
+### Added
+- Clients with unique IDs `SBZ-YYYY-0001` (race-safe), login account, consent time + policy version, local currency.
+- Accept a quote online (`/quote/<token>`): terms tick-box, rejects expired quotes, idempotent, shows the client ID and a WhatsApp follow-up.
+- Duplicate detection by email (case-insensitive) and phone (normalised to +country format); matches link to the existing client.
+- Admin: `/admin/leads` (approve lead → client, duplicate warnings) and `/admin/clients` (welcome status, resend).
+- Welcome email with client ID and one-time set-up link; email outbox with once-only sending (Resend, or server log in dev).
+- Client portal sign-in with one-time email links (hashed, single-use, expiring, rate-limited, scanner-safe), 30-day sessions, sign out.
+- City and social handles on the enquiry form and quote wizard.
+- 23 new tests (60 total): phone formats, duplicates, 5 simultaneous sign-ups → 1 client, link reuse/expiry/double-click, quote acceptance, email once-only.
+### Fixed
+- Local phone numbers (e.g. `077 123 4567`) were rejected; now accepted and stored as `+263771234567`.
+
 ## [0.4.0] - 2026-12-09 - Stage 4: Rates engine and quote calculator
 ### Added
 - Real rates: logo $500, poster $100 (each), custom animation $200 (each), video editing $5,000. Other services "priced on request".
