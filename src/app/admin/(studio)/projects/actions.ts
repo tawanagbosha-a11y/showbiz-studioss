@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { statusEvents } from "@/lib/automation/status";
+import { uploadProblem } from "@/lib/security/virus-scan";
 import { db } from "@/lib/db";
 import { AdminError, adminAction, type AdminResult } from "@/lib/admin/action";
 import { BillingError, draftBalanceInvoice } from "@/lib/admin/billing";
@@ -111,6 +112,8 @@ export async function uploadDeliverablesAction(_: AdminResult, f: FormData): Pro
       const bytes = new Uint8Array(await file.arrayBuffer());
       const k = sniff(bytes, file.name);
       if (!k) throw new AdminError(`"${file.name}" isn't an accepted file type, or its name doesn't match its contents.`);
+      const virus = await uploadProblem(bytes, file.name);
+      if (virus) throw new AdminError(virus);
       checked.push({ bytes, mime: k.mime, filename: safeFilename(file.name) });
     }
     const names: string[] = [];

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { BillingError, confirmPayment } from "@/lib/admin/billing";
 import { emit } from "@/lib/automation/events";
 import { invoiceTotals } from "@/lib/portal/billing";
+import { uploadProblem } from "@/lib/security/virus-scan";
 import { MAX_UPLOAD_BYTES, safeFilename, sniff } from "@/lib/storage/filetypes";
 
 /**
@@ -56,6 +57,10 @@ export async function submitProof(
     return { ok: false, error: "We're still checking your earlier proofs. We'll confirm within one working day." };
   }
   const file = checkProofFile(upload);
+  if (!("error" in file)) {
+    const virus = await uploadProblem(file.bytes, file.name);
+    if (virus) return { ok: false, error: virus };
+  }
   if ("error" in file) return { ok: false, error: file.error };
 
   const payment = await db.payment.create({

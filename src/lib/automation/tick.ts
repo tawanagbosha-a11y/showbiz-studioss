@@ -3,6 +3,7 @@ import type { PrismaClient } from "@prisma/client";
 import { loadAutomation, nextWeekly } from "./config";
 import { HANDLERS } from "./handlers";
 import { refreshPendingPayments } from "@/lib/payments/online";
+import { sweepRateLimits } from "@/lib/security/rate-limit";
 import { enqueue, releaseStale, runDueJobs } from "./queue";
 
 /**
@@ -14,8 +15,9 @@ import { enqueue, releaseStale, runDueJobs } from "./queue";
  */
 export async function sweep(db: PrismaClient, now = new Date()) {
   const cfg = await loadAutomation(db);
-  const [stale, quotes, invoices] = await Promise.all([
+  const [stale, , quotes, invoices] = await Promise.all([
     releaseStale(db, now),
+    sweepRateLimits(db, now),
     db.quote.updateMany({ where: { status: "SENT", validUntil: { lte: now }, deletedAt: null }, data: { status: "EXPIRED" } }),
     db.invoice.updateMany({ where: { status: "SENT", dueDate: { lt: now }, deletedAt: null }, data: { status: "OVERDUE" } }),
   ]);

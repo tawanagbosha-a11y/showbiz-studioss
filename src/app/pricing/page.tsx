@@ -54,6 +54,7 @@ export default async function PricingPage() {
                 </div>
                 {main ? (
                   <p>
+                    {main.priceIsFrom && <span className="text-sm font-semibold uppercase tracking-wide text-muted">From </span>}
                     <span className="font-display text-4xl text-sky">{formatMoney(main.priceUsdMinor)}</span>
                     {main.allowQuantity && <span className="text-sm text-muted"> each</span>}
                   </p>

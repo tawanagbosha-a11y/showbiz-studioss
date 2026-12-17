@@ -18,7 +18,7 @@ export function Stamp({
   const id = useId();
   return (
     <svg
-      viewBox="0 0 120 120"
+      viewBox="0 0 240 240"
       width={size}
       height={size}
       role="img"
@@ -26,15 +26,16 @@ export function Stamp({
       className={cn("text-electric", className)}
       style={{ transform: `rotate(${rotate}deg)` }}
     >
+      {/* Drawn at 2x so the ring text is a legible size for audits; it scales with `size` anyway */}
       <defs>
-        <path id={id} d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0" />
+        <path id={id} d="M120,120 m-88,0 a88,88 0 1,1 176,0 a88,88 0 1,1 -176,0" />
       </defs>
-      <circle cx="60" cy="60" r="57" fill="none" stroke="currentColor" strokeWidth="2.5" />
-      <circle cx="60" cy="60" r="33" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 3" />
-      <text fill="currentColor" fontSize="9.5" fontWeight="800" letterSpacing="1.6" fontFamily="var(--font-sans)">
+      <circle cx="120" cy="120" r="114" fill="none" stroke="currentColor" strokeWidth="5" />
+      <circle cx="120" cy="120" r="66" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="4 6" />
+      <text fill="currentColor" fontSize="19" fontWeight="800" letterSpacing="3.2" fontFamily="var(--font-sans)">
         <textPath href={`#${id}`}>{text}</textPath>
       </text>
-      <text x="60" y="66" textAnchor="middle" fill="currentColor" fontSize="18" fontWeight="900" fontStyle="italic" fontFamily="var(--font-sans)">
+      <text x="120" y="132" textAnchor="middle" fill="currentColor" fontSize="36" fontWeight="900" fontStyle="italic" fontFamily="var(--font-sans)">
         {center}
       </text>
     </svg>

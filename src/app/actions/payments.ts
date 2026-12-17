@@ -7,12 +7,15 @@ import { db } from "@/lib/db";
 import { PayError, refreshPayment, startOnlinePayment } from "@/lib/payments/online";
 import { submitProof } from "@/lib/payments/proof";
 import { requireClient } from "@/lib/portal/auth";
+import { limited } from "@/lib/security/guard";
 import { putObject } from "@/lib/storage";
 import type { ActionState } from "./project";
 
 /** EcoCash/OneMoney (phone prompt) or card (Paynow's own page: we never see card details). */
 export async function startPaymentAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const { client } = await requireClient();
+  const busy = await limited("payment");
+  if (busy) return { status: "error", message: busy };
   const kind = form.get("kind") === "card" ? "card" : "mobile";
   let next: string;
   try {
@@ -49,6 +52,8 @@ export async function checkPaymentAction(paymentId: string): Promise<PayStatus> 
 
 export async function submitProofAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const { who } = await requireClient();
+  const busy = await limited("proof");
+  if (busy) return { status: "error", message: busy };
   const f = form.get("proof");
   const upload = f && typeof f === "object" && "arrayBuffer" in f ? { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) } : null;
   const r = await submitProof(db, who, {

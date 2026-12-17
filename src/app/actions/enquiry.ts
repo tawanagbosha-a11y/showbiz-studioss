@@ -5,6 +5,7 @@ import { findDuplicateClients } from "@/lib/clients/onboard";
 import { emit } from "@/lib/automation/events";
 import { kickJobs } from "@/lib/automation/kick";
 import { db } from "@/lib/db";
+import { limited } from "@/lib/security/guard";
 import { normalizePhone } from "@/lib/phone";
 import { enquirySchema, type EnquiryState } from "@/lib/validation/enquiry";
 
@@ -50,7 +51,9 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
 
   const d = parsed.data;
 
-  // Basic abuse guard (full rate limiting in Stage 10)
+  const busy = await limited("enquiry");
+  if (busy) return { status: "error", message: busy, fieldErrors: {}, values: {} };
+
   const recent = await db.enquiry.count({
     where: { email: d.email, createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } },
   });

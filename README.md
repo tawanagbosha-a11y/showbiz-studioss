@@ -144,3 +144,12 @@ Logos in `public/brand/`: `logo-ice-knockout` (default, letters show the page bl
   4. Paynow calls `https://<your-site>/api/payments/paynow/result` itself; no setup is needed there.
   Without the keys, the Pay page offers proof upload only.
 - **Later:** South Africa (PayFast/Yoco/Paystack) or Stripe plug in through the same `PaymentProvider` interface in `src/lib/payments/provider.ts`.
+
+### Security, QA and launch (Stage 10)
+- **Checks:** `npm test` (unit + integration), `npm run e2e` (a visitor all the way to a paid project on a phone-sized screen, with a mock Paynow and accessibility checks), `npm run typecheck`, `npm run lint`.
+- **Security:** per-IP rate limits, virus scanning hook (ClamAV), strict security headers (CSP, HSTS), upload checks by real file content. Full review: [`docs/SECURITY-REVIEW.md`](docs/SECURITY-REVIEW.md).
+- **Backups:** `npm run backup` (database + uploaded files, keeps 14) and `npm run backup:restore-test` (proves a backup restores).
+- **Monitoring:** `GET /api/health` for an uptime monitor (details with the cron secret). Server errors and failed automation jobs email the studio (max one per problem per hour; optional Slack/Discord webhook).
+- **Legal:** Terms, Privacy and Cookies pages written from the business rules (deposit, revisions, ownership on full payment).
+- **Staging vs production, launch checklist:** [`docs/LAUNCH.md`](docs/LAUNCH.md). **Known gaps:** [`docs/KNOWN-GAPS.md`](docs/KNOWN-GAPS.md).
+- **Video editing** shows "From $5,000" (a starting price). Tick *Starting price* on any rate in Admin → Rates to do the same.

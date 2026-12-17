@@ -32,6 +32,7 @@ type RateSeed = {
   maxQuantity?: number;
   revisionLimit?: number;
   isPlaceholder: boolean;
+  priceIsFrom?: boolean;
   active: boolean;
   description?: string;
 };
@@ -40,7 +41,7 @@ const rates: RateSeed[] = [
   { code: "logo-design", name: "Logo design", kind: RateKind.BASE, service: "brand-identity", priceUsdMinor: 50_000, revisionLimit: 2, isPlaceholder: false, active: true, description: "A custom logo with colour and mono versions." },
   { code: "poster", name: "Poster design", kind: RateKind.BASE, service: "print", priceUsdMinor: 10_000, allowQuantity: true, maxQuantity: 50, revisionLimit: 2, isPlaceholder: false, active: true, description: "Print-ready and social versions. Price per poster." },
   { code: "custom-animation", name: "Custom animation", kind: RateKind.BASE, service: "animation", priceUsdMinor: 20_000, allowQuantity: true, maxQuantity: 20, revisionLimit: 2, isPlaceholder: false, active: true, description: "A short custom animation, e.g. logo reveal or match-day motion. Price per animation." },
-  { code: "video-editing", name: "Video editing", kind: RateKind.BASE, service: "video-editing", priceUsdMinor: 500_000, revisionLimit: 2, isPlaceholder: false, active: true, description: "Editing, colour and sound for your footage." },
+  { code: "video-editing", name: "Video editing", kind: RateKind.BASE, service: "video-editing", priceUsdMinor: 500_000, revisionLimit: 2, isPlaceholder: false, priceIsFrom: true, active: true, description: "Editing, colour and sound for your footage." },
   // Not priced yet: inactive until you set a real price in /admin/rates
   { code: "rush-fee", name: "Rush delivery", kind: RateKind.RUSH_FEE, priceUsdMinor: 0, percentBps: 2500, isPlaceholder: true, active: false, description: "Faster than standard turnaround. % of the project total." },
   { code: "extra-revision", name: "Extra revision round", kind: RateKind.EXTRA_REVISION, priceUsdMinor: 0, isPlaceholder: true, active: false },

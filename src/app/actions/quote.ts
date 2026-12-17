@@ -2,6 +2,7 @@
 
 import { kickJobs } from "@/lib/automation/kick";
 import { db } from "@/lib/db";
+import { limited } from "@/lib/security/guard";
 import { loadPricingConfig } from "@/lib/pricing/config";
 import { createQuoteFromRequest, quoteRequestSchema, type CreateQuoteResult } from "@/lib/quotes/create";
 
@@ -16,6 +17,9 @@ export async function requestQuote(input: unknown, honeypot: string): Promise<Cr
     const issue = parsed.error.issues[0];
     return { kind: "error", message: issue.message, field: String(issue.path[0]) };
   }
+
+  const busy = await limited("enquiry");
+  if (busy) return { kind: "error", message: busy };
 
   const recent = await db.enquiry.count({
     where: { email: parsed.data.email, createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } },

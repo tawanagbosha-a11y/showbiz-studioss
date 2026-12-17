@@ -2,6 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { uploadProblem } from "@/lib/security/virus-scan";
 import { db } from "@/lib/db";
 import { AdminError, adminAction, type AdminResult } from "@/lib/admin/action";
 import { putObject } from "@/lib/storage";
@@ -45,6 +46,8 @@ export async function savePortfolioItem(_: AdminResult, f: FormData): Promise<Ad
       const bytes = new Uint8Array(await cover.arrayBuffer());
       const kind = sniff(bytes, cover.name);
       if (!kind || !isInlineImage(kind.mime)) throw new AdminError("Cover must be a JPG, PNG, WebP or GIF image.");
+      const virus = await uploadProblem(bytes, cover.name);
+      if (virus) throw new AdminError(virus);
       coverImageKey = `portfolio/${slug}-${randomBytes(6).toString("hex")}.${kind.exts[0]}`;
       await putObject(coverImageKey, bytes);
     }

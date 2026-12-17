@@ -47,3 +47,9 @@ next-env.d.ts
 
 # uploaded files (local storage driver)
 /storage/
+/backups
+
+# end-to-end run output
+/e2e/.server.log
+/e2e/.mock.log
+/e2e/.shots/

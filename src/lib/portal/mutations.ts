@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { briefSectionsFor, type BriefAnswers } from "@/content/briefs";
+import { uploadProblem } from "@/lib/security/virus-scan";
 import { MAX_FILES_PER_UPLOAD, MAX_UPLOAD_BYTES, safeFilename, sniff } from "@/lib/storage/filetypes";
 
 /**
@@ -125,6 +126,8 @@ export async function addReferenceFiles(
     if (f.bytes.length > MAX_UPLOAD_BYTES) return { ok: false, error: `"${f.name}" is over 20 MB. For big files, share a Google Drive or WeTransfer link in a message.` };
     const kind = sniff(f.bytes, f.name);
     if (!kind) return { ok: false, error: `"${f.name}" isn't a file type we accept, or its name doesn't match what's inside.` };
+    const virus = await uploadProblem(f.bytes, f.name);
+    if (virus) return { ok: false, error: virus };
     checked.push({ ...f, mime: kind.mime, filename: safeFilename(f.name) });
   }
   const saved: string[] = [];

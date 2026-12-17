@@ -10,6 +10,7 @@ import { passwordProblem } from "@/lib/auth/password";
 import { signValue, verifySigned } from "@/lib/auth/secretbox";
 import { consumeLoginToken } from "@/lib/auth/tokens";
 import { db } from "@/lib/db";
+import { limited } from "@/lib/security/guard";
 
 export type AuthState = { status: "idle" } | { status: "error"; message: string; email?: string };
 export type SetupState =
@@ -27,6 +28,8 @@ export async function adminSignIn(_prev: AuthState, form: FormData): Promise<Aut
   const password = String(form.get("password") ?? "");
   const typed = String(form.get("email") ?? "").slice(0, 200);
   if (!email.success || !password) return { status: "error", message: "Enter your email and password.", email: typed };
+  const busy = await limited("signin");
+  if (busy) return { status: "error", message: busy, email: typed };
   const r = await passwordLogin(db, email.data, password, new Date(), "ADMIN");
   if (!r.ok) {
     // Failed studio sign-ins are logged too (no actor: we don't know who it really was)
@@ -42,6 +45,8 @@ export async function adminSecondFactor(_prev: AuthState, form: FormData): Promi
   const jar = await cookies();
   const userId = verifySigned(jar.get(PENDING)?.value);
   if (!userId) return { status: "error", message: "That took too long. Please sign in again." };
+  const busy = await limited("twofa");
+  if (busy) return { status: "error", message: busy };
   const r = await checkSecondFactor(db, userId, String(form.get("code") ?? ""));
   if (!r.ok) return { status: "error", message: r.error };
   jar.delete({ name: PENDING, path: "/admin" });

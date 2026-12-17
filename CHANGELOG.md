@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.0.0-rc.1] - 2026-12-17 - Stage 10: Security, QA and launch
+### Added
+- Per-IP rate limiting (hashed IPs, Postgres) on enquiry/quote forms, sign-in, 2FA, email links, payments and proof uploads.
+- ClamAV virus scanning for every upload (fails closed when configured), tested with the EICAR string.
+- Security headers: CSP, HSTS, Referrer-Policy, Permissions-Policy, nosniff; `X-Powered-By` removed.
+- Error alerts: server errors and permanently failed jobs email the studio (one per problem per hour), plus an optional webhook. `/api/health` for uptime monitoring.
+- Backups: `npm run backup` and `npm run backup:restore-test`.
+- End-to-end test (`npm run e2e`): visitor → paid project with mock Paynow and axe accessibility checks.
+- Cookie policy page; full Terms and Privacy policy.
+- "Starting price" option on rates: Video editing now shows "From $5,000".
+- Staging mode (`APP_ENV=staging` hides the site from search engines). Launch guide, security review and known-gaps report in `docs/`.
+- 17 new tests (163 total).
+### Changed
+- Lighter fonts (−220 KB per page): Lighthouse mobile performance rose from ~84 to 89–94. Accessibility, best practices and SEO are 100.
+- Small "eyebrow" labels use a brighter blue to pass WCAG AA contrast.
+
 ## [0.9.0] - 2026-12-17 - Stage 9: Payments
 ### Added
 - One payment provider interface, with Paynow (Zimbabwe) behind it: EcoCash/OneMoney push to the phone, plus Visa/Mastercard on Paynow's hosted page.

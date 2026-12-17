@@ -31,7 +31,7 @@ function Panel({ title, intro, children }: { title: string; intro?: string; chil
   );
 }
 
-function RateFields({ r }: { r?: { name: string; description: string | null; priceUsdMinor: number; percentBps: number | null; allowQuantity: boolean; maxQuantity: number; revisionLimit: number | null; active: boolean; isPlaceholder: boolean } }) {
+function RateFields({ r }: { r?: { name: string; description: string | null; priceUsdMinor: number; percentBps: number | null; allowQuantity: boolean; maxQuantity: number; revisionLimit: number | null; active: boolean; isPlaceholder: boolean; priceIsFrom: boolean } }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Input label="Name (shown to clients)" name="name" required defaultValue={r?.name} className="sm:col-span-2" />
@@ -44,6 +44,7 @@ function RateFields({ r }: { r?: { name: string; description: string | null; pri
         <Checkbox name="allowQuantity" defaultChecked={r?.allowQuantity} label="Client can choose a quantity (priced each)" />
         <Checkbox name="active" defaultChecked={r?.active ?? true} label="Active (shown on site and in quotes)" />
         <Checkbox name="isPlaceholder" defaultChecked={r?.isPlaceholder ?? false} label="Placeholder price (flagged to clients)" />
+        <Checkbox name="priceIsFrom" defaultChecked={r?.priceIsFrom ?? false} label={"Starting price (shown as \"From $…\")"} />
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import { consumeLoginToken, createLoginToken, LINK_LIFETIME } from "@/lib/auth/t
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email/send";
 import { loginLinkEmail, resetPasswordEmail } from "@/lib/email/templates";
+import { limited } from "@/lib/security/guard";
 import { requireClient } from "@/lib/portal/auth";
 
 export type LinkState = { status: "idle" } | { status: "sent" } | { status: "error"; message: string };
@@ -51,6 +52,8 @@ const recentLinks = (userId: string) =>
 export async function requestLoginLink(_prev: LinkState, form: FormData): Promise<LinkState> {
   const parsed = emailSchema.safeParse(form.get("email"));
   if (!parsed.success) return { status: "error", message: "Please enter a valid email address." };
+  const busy = await limited("emailLink");
+  if (busy) return { status: "error", message: busy };
   const user = await findClientUser(parsed.data);
   if (user && (await recentLinks(user.id)) < 5) {
     const token = await createLoginToken(db, user.id, "LOGIN");
@@ -74,6 +77,8 @@ export async function signInWithPassword(_prev: FormState, form: FormData): Prom
   const password = String(form.get("password") ?? "");
   const typed = String(form.get("email") ?? "").slice(0, 200); // keep it in the box after a mistake
   if (!email.success || !password) return { status: "error", message: "Enter your email and password.", email: typed };
+  const busy = await limited("signin");
+  if (busy) return { status: "error", message: busy, email: typed };
   const r = await passwordLogin(db, email.data, password);
   if (!r.ok) return { status: "error", message: r.error, email: typed };
   return completeSignIn(r.userId, "password");
@@ -84,6 +89,8 @@ export async function submitSecondFactor(_prev: FormState, form: FormData): Prom
   const pending = verifySigned(jar.get(TWO_FA_COOKIE)?.value);
   if (!pending) return { status: "error", message: "That took too long. Please sign in again." };
   const [userId, method] = pending.split(":");
+  const busy = await limited("twofa");
+  if (busy) return { status: "error", message: busy };
   const r = await checkSecondFactor(db, userId, String(form.get("code") ?? ""));
   if (!r.ok) return { status: "error", message: r.error };
   jar.delete({ name: TWO_FA_COOKIE, path: "/portal" });
@@ -97,6 +104,8 @@ export async function submitSecondFactor(_prev: FormState, form: FormData): Prom
 export async function requestPasswordReset(_prev: LinkState, form: FormData): Promise<LinkState> {
   const parsed = emailSchema.safeParse(form.get("email"));
   if (!parsed.success) return { status: "error", message: "Please enter a valid email address." };
+  const busy = await limited("emailLink");
+  if (busy) return { status: "error", message: busy };
   const user = await findClientUser(parsed.data);
   if (user && (await recentLinks(user.id)) < 5) {
     const token = await createLoginToken(db, user.id, "RESET");

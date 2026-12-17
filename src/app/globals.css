@@ -79,6 +79,7 @@
 [data-theme="fashion"] {
   --theme-bg: var(--color-abyss);
   --theme-accent: var(--color-ice);
+  --theme-eyebrow: var(--color-ice);
   --heading-font: var(--font-display);
   --heading-weight: 300;
   --heading-style: italic;
@@ -90,6 +91,7 @@
 [data-theme="corporate"] {
   --theme-bg: var(--color-navy);
   --theme-accent: var(--color-sky);
+  --theme-eyebrow: var(--color-sky);
   --heading-font: var(--font-sans);
   --heading-weight: 700;
   --heading-style: normal;
@@ -113,7 +115,7 @@
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--theme-accent, var(--color-electric));
+  color: var(--theme-eyebrow, var(--color-electric-text));
 }
 
 @utility container-site {

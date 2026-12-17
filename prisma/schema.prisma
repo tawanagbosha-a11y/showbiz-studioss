@@ -494,6 +494,7 @@ model Rate {
   maxQuantity   Int         @default(1)
   revisionLimit Int?
   isPlaceholder Boolean     @default(true) // flagged until real rates are supplied
+  priceIsFrom   Boolean     @default(false) // a starting price ("From $5,000"): final price confirmed after the brief
   active        Boolean     @default(true)
   sortOrder     Int         @default(0)
   quoteItems    QuoteItem[]
@@ -684,4 +685,14 @@ model WhatsAppMessage {
 
   @@index([status, createdAt])
   @@map("whatsapp_messages")
+}
+
+// Fixed-window counters for rate limiting (per IP hash + action). Old rows are swept by the job runner.
+model RateLimit {
+  key         String   @id // "signin:<sha256(ip) prefix>"
+  windowStart DateTime
+  count       Int
+
+  @@index([windowStart])
+  @@map("rate_limits")
 }

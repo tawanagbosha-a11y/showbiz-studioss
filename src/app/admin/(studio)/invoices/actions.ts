@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { uploadProblem } from "@/lib/security/virus-scan";
 import { db } from "@/lib/db";
 import { AdminError, adminAction, type AdminResult } from "@/lib/admin/action";
 import { BillingError, createInvoice, markInvoiceSent, recordPayment, voidInvoice } from "@/lib/admin/billing";
@@ -61,6 +62,7 @@ export async function markPaidAction(_: AdminResult, f: FormData): Promise<Admin
     const upload = pf && typeof pf === "object" && "arrayBuffer" in pf && pf.size > 0 ? { name: pf.name, bytes: new Uint8Array(await pf.arrayBuffer()) } : null;
     const proof = upload ? checkProofFile(upload) : null;
     if (proof && "error" in proof) throw new AdminError(proof.error);
+    if (proof) { const virus = await uploadProblem(proof.bytes, proof.name); if (virus) throw new AdminError(virus); }
     const r = await recordPayment(db, { invoiceId: d.invoiceId, method: d.method, amountMinor: d.amount ?? undefined, reference: d.reference, receivedAt: d.receivedAt, recordedById: admin.id });
     if (proof && !("error" in proof)) await attachProof(db, r.payment.id, proof, putObject, admin.id);
     const project = r.projectStatus ? ` Project moved to ${r.projectStatus.replace("_", " ").toLowerCase()}.` : "";

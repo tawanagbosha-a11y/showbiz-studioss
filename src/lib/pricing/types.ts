@@ -14,6 +14,7 @@ export type PricingRate = {
   maxQuantity: number;
   revisionLimit: number | null;
   isPlaceholder: boolean;
+  priceIsFrom?: boolean;
 };
 
 export type CurrencyInfo = { rate: number; placeholder: boolean }; // 1 USD = rate

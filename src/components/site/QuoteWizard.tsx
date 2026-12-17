@@ -247,6 +247,7 @@ export function QuoteWizard({
                             <span className="block font-semibold text-ice">{s.rates.length > 1 ? r.name : s.name}</span>
                             {r.description && <span className="block text-sm text-muted">{r.description}</span>}
                             {r.isPlaceholder && <Badge tone="placeholder" className="mt-2">Provisional price</Badge>}
+                            {r.priceIsFrom && <span className="mt-1 block text-xs text-mist">Starting price: we confirm the final figure after seeing your footage and brief.</span>}
                           </span>
                         </label>
                         <div className="flex items-center justify-end gap-3 pl-8 sm:pl-0">

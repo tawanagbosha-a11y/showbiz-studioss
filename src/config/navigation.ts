@@ -13,4 +13,5 @@ export const mainNav = [
 export const legalNav = [
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
+  { href: "/cookies", label: "Cookies" },
 ] as const;

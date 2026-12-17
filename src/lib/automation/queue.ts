@@ -64,6 +64,10 @@ export async function runDueJobs(db: PrismaClient, handlers: Record<string, Hand
           : { status: "PENDING", lastError: error, lockedAt: null, runAt: new Date(now.getTime() + wait * 60_000) },
       });
       console.error(`[jobs] ${job.type} ${job.dedupeKey} attempt ${job.attempts} failed: ${error}`);
+      if (giveUp && job.type !== "monitor.error_alert") {
+        const { reportError } = await import("@/lib/monitoring/report");
+        await reportError(db, { kind: "job", message: `${job.type} gave up after ${job.attempts} tries: ${error}`.slice(0, 500), where: `job ${job.type}` }).catch(() => {});
+      }
       summary[giveUp ? "failed" : "retried"]++;
     }
   }

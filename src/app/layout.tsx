@@ -12,7 +12,6 @@ const fraunces = Fraunces({
   variable: "--font-fraunces",
   subsets: ["latin"],
   style: ["normal", "italic"],
-  axes: ["opsz", "SOFT"],
   display: "swap",
 });
 
@@ -20,7 +19,7 @@ const fraunces = Fraunces({
 const montserrat = Montserrat({
   variable: "--font-montserrat",
   subsets: ["latin"],
-  style: ["normal", "italic"],
+  style: ["normal"], // italic is drawn by the browser (a few labels only): one less font file on mobile data
   display: "swap",
 });
 

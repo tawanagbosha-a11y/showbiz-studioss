@@ -20,7 +20,8 @@
   /* ---------- Colour: heading ladder (one shade per level) ---------- */
   --color-ice: #d6e6ff;       /* H1 */
   --color-sky: #8dbbff;       /* H2 */
-  --color-electric: #3d7bff;  /* H3, eyebrows, the one bold accent */
+  --color-electric: #3d7bff;  /* H3, the one bold accent */
+  --color-electric-text: #5b93ff; /* electric for small text (eyebrows): passes WCAG AA on midnight/navy */
 
   /* ---------- Colour: text ---------- */
   --color-mist: #f2f7ff;      /* body */

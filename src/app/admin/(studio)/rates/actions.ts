@@ -27,6 +27,7 @@ const rateFields = z.object({
   revisionLimit: optInt,
   active: bool,
   isPlaceholder: bool,
+  priceIsFrom: bool,
 });
 
 export async function updateRate(_: AdminResult, f: FormData): Promise<AdminResult> {
@@ -38,7 +39,7 @@ export async function updateRate(_: AdminResult, f: FormData): Promise<AdminResu
       data: {
         name: d.name, description: d.description, priceUsdMinor: d.priceUsd, percentBps: d.percent,
         allowQuantity: d.allowQuantity, maxQuantity: d.allowQuantity ? d.maxQuantity : 1,
-        revisionLimit: d.revisionLimit, active: d.active, isPlaceholder: d.isPlaceholder,
+        revisionLimit: d.revisionLimit, active: d.active, isPlaceholder: d.isPlaceholder, priceIsFrom: d.priceIsFrom,
       },
     });
     return { id, tags: ["rates"], message: `Saved ${d.name}.` };
@@ -59,7 +60,7 @@ export async function createRate(_: AdminResult, f: FormData): Promise<AdminResu
         code: d.code, kind: d.kind, name: d.name, description: d.description, serviceId: service?.id,
         priceUsdMinor: d.priceUsd, percentBps: d.percent, allowQuantity: d.allowQuantity,
         maxQuantity: d.allowQuantity ? d.maxQuantity : 1, revisionLimit: d.revisionLimit,
-        active: d.active, isPlaceholder: d.isPlaceholder, sortOrder: 100,
+        active: d.active, isPlaceholder: d.isPlaceholder, priceIsFrom: d.priceIsFrom, sortOrder: 100,
       },
     });
     return { id: rate.id, tags: ["rates"], message: `Added ${d.name}.` };

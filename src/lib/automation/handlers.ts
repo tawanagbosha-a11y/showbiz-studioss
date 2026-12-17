@@ -345,7 +345,25 @@ const weeklyDigest: Handler = async (job, db) => {
   return done(await mail(b.email, m, "weeklyDigest", job.dedupeKey));
 };
 
+// ---------- Monitoring ----------
+
+const errorAlert: Handler = async (job) => {
+  const e = p<{ kind: string; message: string; where: string; digest?: string; stack?: string; firstSeen: string; sig: string }>(job);
+  const b = await loadBusiness();
+  const lines = [
+    `Where: ${e.where}`,
+    `What: ${e.message.slice(0, 400)}`,
+    `When: ${new Date(e.firstSeen).toUTCString()}${e.digest ? ` · digest ${e.digest}` : ""}`,
+    "Repeats of this same problem in the next hour won't send another email.",
+    e.kind === "job" ? "Open Automation to retry or cancel the job." : "Check the server logs for the full details (search for the code below).",
+    `Code: ${e.sig}`,
+  ];
+  const m = await studioNoticeEmail({ title: e.kind === "job" ? "An automation job failed" : "Something went wrong on the site", clientLabel: "Site health", lines, url: `${siteUrl}${e.kind === "job" ? "/admin/automation" : "/admin"}` });
+  return done(await mail(process.env.ALERT_EMAIL || b.email, m, "errorAlert", job.dedupeKey));
+};
+
 export const HANDLERS: Record<string, Handler> = {
+  "monitor.error_alert": errorAlert,
   "enquiry.auto_reply": enquiryAutoReply,
   "enquiry.notify_studio": enquiryNotifyStudio,
   "quote.reminder": quoteReminder,
@@ -365,6 +383,7 @@ export const HANDLERS: Record<string, Handler> = {
 };
 
 export const JOB_LABEL: Record<string, string> = {
+  "monitor.error_alert": "Error alert to studio",
   "enquiry.auto_reply": "Auto-reply to enquiry",
   "enquiry.notify_studio": "Tell studio: new enquiry",
   "quote.reminder": "Quote reminder",

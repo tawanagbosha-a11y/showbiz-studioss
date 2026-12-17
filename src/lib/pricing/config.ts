@@ -48,6 +48,7 @@ export async function loadPricingConfig(): Promise<PricingConfig> {
       maxQuantity: r.maxQuantity,
       revisionLimit: r.revisionLimit,
       isPlaceholder: r.isPlaceholder,
+      priceIsFrom: r.priceIsFrom,
     })),
   };
 }
