@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { isMvp } from "@/config/mode";
 import type { PricingConfig, PricingRate } from "./types";
 
 const settingsSchema = z.object({
@@ -32,6 +33,11 @@ export async function loadPricingConfig(): Promise<PricingConfig> {
   const raw = Object.fromEntries(settingRows.map((s) => [s.key, s.value]));
   const settings = settingsSchema.parse(raw);
   if (!settings.currencies.USD) settings.currencies.USD = { rate: 1, placeholder: false };
+  if (isMvp) {
+    // Never show a price converted at a made-up exchange rate: only currencies with real rates
+    settings.currencies = Object.fromEntries(Object.entries(settings.currencies).filter(([, c]) => !c.placeholder));
+    settings.countryCurrency = Object.fromEntries(Object.entries(settings.countryCurrency).filter(([, cur]) => cur in settings.currencies));
+  }
 
   return {
     ...settings,

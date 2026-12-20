@@ -3,6 +3,7 @@ import { trustPoints } from "@/content/site-content";
 import { isPlaceholder, waLink } from "@/config/business";
 import { getBusiness } from "@/lib/settings/business";
 import { getTestimonials } from "@/lib/data/public";
+import { isMvp } from "@/config/mode";
 import { Badge } from "@/components/ui/Stamp";
 import { Section } from "@/components/ui/Section";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -28,13 +29,13 @@ export async function TrustSection() {
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm [&_dd]:break-words [&_dd]:[overflow-wrap:anywhere]">
             <dt className="text-muted">Studio</dt><dd className="text-ice">{b.suburb}, {b.city}, {b.country}</dd>
             <dt className="text-muted">WhatsApp</dt><dd><a className="text-ice hover:text-sky" href={whatsappLink()} target="_blank" rel="noopener noreferrer">{b.phone}</a></dd>
-            <dt className="text-muted">Email</dt><dd className={isPlaceholder(b.email) ? "text-warning" : "text-ice"}>{b.email}</dd>
-            <dt className="text-muted">Reg. no.</dt><dd className={isPlaceholder(b.businessRegistration) ? "text-warning" : "text-ice"}>{b.businessRegistration}</dd>
+            {!(isMvp && isPlaceholder(b.email)) && <><dt className="text-muted">Email</dt><dd className={isPlaceholder(b.email) ? "text-warning" : "text-ice"}>{b.email}</dd></>}
+            {!(isMvp && isPlaceholder(b.businessRegistration)) && <><dt className="text-muted">Reg. no.</dt><dd className={isPlaceholder(b.businessRegistration) ? "text-warning" : "text-ice"}>{b.businessRegistration}</dd></>}
           </dl>
           <p className="mt-5 text-sm text-muted">Full details in our <Link href="/terms" className="text-sky underline">terms</Link>.</p>
         </aside>
       </div>
-      <div className="mt-14">
+      {!(isMvp && testimonials.length === 0) && <div className="mt-14">
         <h3 className="eyebrow mb-5">What clients say</h3>
         {testimonials.length === 0 ? (
           <div className="flex flex-wrap items-center gap-3 rounded-sm border border-dashed border-warning/70 p-5">
@@ -54,7 +55,7 @@ export async function TrustSection() {
             ))}
           </ul>
         )}
-      </div>
+      </div>}
     </Section>
   );
 }

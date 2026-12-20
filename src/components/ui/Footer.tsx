@@ -3,6 +3,7 @@ import Link from "next/link";
 import { legalNav, mainNav } from "@/config/navigation";
 import { site } from "@/config/site";
 import { isPlaceholder, waLink } from "@/config/business";
+import { isMvp } from "@/config/mode";
 import { getBusiness } from "@/lib/settings/business";
 import { Logo } from "./Logo";
 import { Stamp } from "./Stamp";
@@ -70,9 +71,11 @@ export async function Footer() {
 
       <div className="container-site relative z-10 mt-12 flex flex-col gap-2 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:justify-between">
         <p>© {year} {site.name} ({site.altName}). All rights reserved.</p>
-        <p className={isPlaceholder(b.businessRegistration) ? "text-warning [overflow-wrap:anywhere]" : undefined}>
-          Reg. no. {b.businessRegistration}
-        </p>
+        {!(isMvp && isPlaceholder(b.businessRegistration)) && (
+          <p className={isPlaceholder(b.businessRegistration) ? "text-warning [overflow-wrap:anywhere]" : undefined}>
+            Reg. no. {b.businessRegistration}
+          </p>
+        )}
       </div>
     </footer>
   );

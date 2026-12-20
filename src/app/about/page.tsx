@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { GrainImage } from "@/components/ui/GrainImage";
+import { isMvp } from "@/config/mode";
 import { Section } from "@/components/ui/Section";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { CtaBand } from "@/components/site/CtaBand";
@@ -29,8 +30,8 @@ export default function AboutPage() {
       />
 
       <Section tone="navy" aria-labelledby="story-title">
-        <div className="grid gap-10 md:grid-cols-[1fr_1.2fr]">
-          <GrainImage alt="" ratio="4/5" placeholderLabel="Founder / studio photo" />
+        <div className={isMvp ? "grid gap-10" : "grid gap-10 md:grid-cols-[1fr_1.2fr]"}>
+          {!isMvp && <GrainImage alt="" ratio="4/5" placeholderLabel="Founder / studio photo" />}
           <div>
             <SectionHeader id="story-title" eyebrow="Our story · Est. 2023" title="Why I started." />
             <div className="flex max-w-[56ch] flex-col gap-5 text-lead text-mist">

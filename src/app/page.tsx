@@ -16,6 +16,7 @@ import { organizationJsonLd } from "@/config/seo";
 import { waLink } from "@/config/business";
 import { getBusiness } from "@/lib/settings/business";
 import { getPortfolio } from "@/lib/data/public";
+import { isMvp } from "@/config/mode";
 
 export default async function Home() {
   const b = await getBusiness();
@@ -75,11 +76,13 @@ export default async function Home() {
 
       <ProcessSteps />
 
-      {/* Featured work */}
-      <Section tone="midnight" aria-labelledby="work-title">
-        <SectionHeader id="work-title" eyebrow="Featured work" title="Recent projects." action={<Button href="/work" variant="ghost">See all work →</Button>} />
-        <PortfolioGrid items={work} />
-      </Section>
+      {/* Featured work (in MVP mode, only once there is real, approved work) */}
+      {!(isMvp && work.length === 0) && (
+        <Section tone="midnight" aria-labelledby="work-title">
+          <SectionHeader id="work-title" eyebrow="Featured work" title="Recent projects." action={<Button href="/work" variant="ghost">See all work →</Button>} />
+          <PortfolioGrid items={work} />
+        </Section>
+      )}
 
       <TrustSection />
       <CtaBand />

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { site } from "@/config/site";
+import { isMvp } from "@/config/mode";
 import { LegalPage } from "@/components/site/LegalPage";
 import { getBusiness } from "@/lib/settings/business";
 
@@ -36,14 +37,14 @@ export default async function PrivacyPage() {
       <ul>
         <li><strong>Paynow</strong> (Zimbabwe): to take online payments.</li>
         <li><strong>Resend</strong> (USA): to deliver our emails.</li>
-        <li><strong>Our hosting provider</strong>: stores the site, database and files. <span className="text-warning">[HOSTING PROVIDER AND COUNTRY: to be confirmed]</span></li>
+        <li><strong>Our hosting provider</strong>: stores the site, database and files.{!isMvp && <> <span className="text-warning">[HOSTING PROVIDER AND COUNTRY: to be confirmed]</span></>}</li>
         <li><strong>WhatsApp</strong> (Meta): only when you choose to chat with us there.</li>
       </ul>
       <p>Some of these are outside Zimbabwe or South Africa. We only use providers that protect data to a recognised standard. We do not sell your data, and we never show your work publicly without your written approval.</p>
 
       <h2>How long we keep it</h2>
       <ul>
-        <li>Enquiries that don&apos;t become projects: <span className="text-warning">[RETENTION PERIOD: to be confirmed]</span>, then deleted.</li>
+        <li>Enquiries that don&apos;t become projects: {isMvp ? <>only as long as needed to answer you, then deleted (ask us any time to delete it sooner)</> : <span className="text-warning">[RETENTION PERIOD: to be confirmed]</span>}.</li>
         <li>Client, project and billing records: as long as tax and accounting law requires.</li>
         <li>Security counters: one day. Sign-in sessions: until you sign out or they expire.</li>
       </ul>

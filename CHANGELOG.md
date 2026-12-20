@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.0-rc.2] - 2026-12-20 - MVP mode
+### Added
+- `SITE_MODE=mvp` (default): hides empty portfolio/testimonial sections, placeholder registration/tax numbers, the founder photo slot, currencies with placeholder exchange rates, and privacy-policy blanks. `SITE_MODE=full` shows everything.
+- Admin dashboard **Launch status** card (also in `/api/health`): what's live, off on purpose, or still needed.
+- Free scheduler: GitHub Actions workflow calls `/api/cron/jobs` every 30 minutes once two repo secrets are set.
+- `docs/MVP.md`: scope, running costs, 8 go-live steps, first-30-days metrics.
+- 3 new tests (166 total).
+### Changed
+- Revision wording no longer promises a published extra-round price (it's agreed first).
+
 ## [1.0.0-rc.1] - 2026-12-17 - Stage 10: Security, QA and launch
 ### Added
 - Per-IP rate limiting (hashed IPs, Postgres) on enquiry/quote forms, sign-in, 2FA, email links, payments and proof uploads.

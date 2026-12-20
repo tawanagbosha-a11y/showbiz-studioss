@@ -148,7 +148,7 @@ export function QuoteWizard({
     <aside aria-label="Your quote so far" className="rounded-sm border border-line bg-midnight p-6 lg:sticky lg:top-28">
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="eyebrow">Your estimate</h2>
-        <label className="flex items-center gap-2 text-xs text-muted">
+        {currencies.length > 1 && <label className="flex items-center gap-2 text-xs text-muted">
           <span>Currency</span>
           <select
             value={currency}
@@ -157,7 +157,7 @@ export function QuoteWizard({
           >
             {currencies.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-        </label>
+        </label>}
       </div>
 
       {!total && unpriced.length === 0 && <p className="text-sm text-muted">Choose services to see a live price.</p>}
@@ -311,8 +311,8 @@ export function QuoteWizard({
           <Select label="Country" name="country" required options={COUNTRIES} value={country} onChange={(e) => onCountry(e.target.value)} />
           <Input label="City / town" name="city" autoComplete="address-level2" />
           <Input label="Social media handles" name="socialHandles" hint="e.g. @yourclub, tiktok.com/@yourclub" />
-          <Select label="Show prices in" name="currency" options={currencies.map((c) => ({ value: c, label: c }))} value={currency}
-            onChange={(e) => { setCurrency(e.target.value); setCurrencyTouched(true); }} />
+          {currencies.length > 1 && <Select label="Show prices in" name="currency" options={currencies.map((c) => ({ value: c, label: c }))} value={currency}
+            onChange={(e) => { setCurrency(e.target.value); setCurrencyTouched(true); }} />}
           <Textarea label="Anything else we should know?" name="message" hint="Deadlines, colours, references, sponsors…" className="sm:col-span-2" />
           <Input label="How did you hear about us?" name="source" className="sm:col-span-2" />
           <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">

@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { scannerConfig } from "@/lib/security/virus-scan";
+import { launchStatus } from "@/lib/launch-status";
 import pkg from "../../../../package.json";
 
 /**
@@ -33,6 +34,7 @@ export async function GET(req: Request) {
     db.job.count({ where: { status: "FAILED" } }),
     db.emailOutbox.count({ where: { status: "FAILED", createdAt: { gte: new Date(now.getTime() - 86_400_000) } } }),
   ]);
+  const launch = await launchStatus(db, now);
   const warnings = [
     !process.env.RESEND_API_KEY && "Email is not sending (RESEND_API_KEY missing): messages are only logged.",
     !scannerConfig() && "Virus scanning is off (CLAMAV_HOST not set).",
@@ -42,7 +44,7 @@ export async function GET(req: Request) {
     emailFailed > 0 && `${emailFailed} email(s) failed in the last 24 hours.`,
   ].filter(Boolean);
   return Response.json(
-    { ok: true, version: pkg.version, env: process.env.APP_ENV ?? process.env.NODE_ENV, db: "ok", ms: Date.now() - started, jobs: { late, failed }, emailFailed24h: emailFailed, warnings },
+    { ok: true, version: pkg.version, mode: launch.mode, mvpReady: launch.mvpReady, launch: launch.checks.map((c) => `${c.state.toUpperCase()}: ${c.label}`), env: process.env.APP_ENV ?? process.env.NODE_ENV, db: "ok", ms: Date.now() - started, jobs: { late, failed }, emailFailed24h: emailFailed, warnings },
     { headers },
   );
 }

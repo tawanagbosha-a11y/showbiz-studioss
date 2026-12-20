@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { site } from "@/config/site";
 import { isPlaceholder } from "@/config/business";
+import { isMvp } from "@/config/mode";
 import { LegalPage } from "@/components/site/LegalPage";
 import { getBusiness } from "@/lib/settings/business";
 import { getPublicSetting } from "@/lib/data/public";
@@ -19,7 +20,7 @@ export default async function TermsPage() {
   return (
     <LegalPage title="Terms of service" updated="17 December 2026">
       <p>
-        These terms are the agreement between you (the client) and {site.name} ({site.altName}), {b.suburb}, {b.city}, {b.country}, registration number {reg}. You accept them when you accept a quote. If anything here is unclear, WhatsApp us before you accept.
+        These terms are the agreement between you (the client) and {site.name} ({site.altName}), {b.suburb}, {b.city}, {b.country}{isMvp && isPlaceholder(b.businessRegistration) ? "" : <>, registration number {reg}</>}. You accept them when you accept a quote. If anything here is unclear, WhatsApp us before you accept.
       </p>
 
       <h2>1. Quotes</h2>

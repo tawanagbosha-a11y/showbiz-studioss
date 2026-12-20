@@ -33,5 +33,8 @@ export async function tick(db: PrismaClient, opts: { limit?: number } = {}) {
   const paymentsChecked = await refreshPendingPayments(db); // online payments whose webhook never came
   const ran = await runDueJobs(db, HANDLERS, { limit: opts.limit ?? 50 });
   const swept = await sweep(db);
+  // Heartbeat: lets Admin and /api/health tell whether the scheduler is actually running
+  const at = new Date().toISOString();
+  await db.setting.upsert({ where: { key: "lastTick" }, update: { value: at }, create: { key: "lastTick", value: at } });
   return { ...swept, ...ran, paymentsChecked };
 }

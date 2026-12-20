@@ -2,6 +2,9 @@
 
 Website + business system: public site, client portal, admin portal, automated enquiry → quote → project → invoice workflow.
 
+## MVP (start here)
+The site runs in **MVP mode** by default (`SITE_MODE=mvp`): only what's real is shown, and paid extras switch on when their keys are added. What's in, what's hidden, costs and the 8 go-live steps: [`docs/MVP.md`](docs/MVP.md). Admin → **Launch status** shows what's still needed.
+
 ## Stack
 Next.js 16 (App Router) + TypeScript · PostgreSQL + Prisma 6 · Tailwind 4 · Vitest · Zod (env validation).
 

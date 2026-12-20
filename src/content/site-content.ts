@@ -90,7 +90,7 @@ export const trustPoints = [
   },
   {
     title: "How revisions work",
-    body: "Each package includes a set number of revision rounds. If you need more, the price for an extra round is published.",
+    body: "Each package includes a set number of revision rounds. If you need more, we agree the price for an extra round with you before any work starts.",
   },
   {
     title: "You own the files",

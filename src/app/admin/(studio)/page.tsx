@@ -4,13 +4,14 @@ import { Section } from "@/components/ui/Section";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin/session";
 import { loadDashboard } from "@/lib/admin/dashboard";
+import { launchStatus } from "@/lib/launch-status";
 import { formatMoney } from "@/lib/money";
 import { STAGE_LABEL } from "@/lib/portal/data";
 import { ClientRef, Empty, fmtDate, Loading, PageTitle, Panel, Stat, StatusBadge } from "./ui";
 
 async function Dashboard() {
   await requireAdmin();
-  const d = await loadDashboard(db);
+  const [d, launch] = await Promise.all([loadDashboard(db), launchStatus(db)]);
   const other = Object.entries(d.revenueOther).map(([c, m]) => formatMoney(m, c)).join(" + ");
   const owed = Object.entries(d.outstanding).map(([c, m]) => formatMoney(m, c)).join(" · ");
   return (
@@ -23,6 +24,18 @@ async function Dashboard() {
         <Stat label="Revenue this month" value={formatMoney(d.revenueUsd, "USD")} sub={other ? `+ ${other} (no FX rate)` : "received, in USD"} href="/admin/reports" />
         <Stat label="Outstanding" value={formatMoney(d.outstandingUsd, "USD")} sub={!owed ? "nothing owed" : Object.keys(d.outstanding).some((c) => c !== "USD") ? owed : "unpaid, sent invoices"} href="/admin/invoices?show=open" />
       </div>
+      {!launch.mvpReady && (
+        <Panel className="mb-6" title="Launch status" intro={`Site mode: ${launch.mode.toUpperCase()}. Green = live, grey = switched off on purpose (optional for the MVP), orange = needed to launch.`}>
+          <ul className="grid gap-2 text-sm md:grid-cols-2">
+            {launch.checks.map((c) => (
+              <li key={c.label} className="flex gap-2">
+                <span aria-hidden className={c.state === "ok" ? "text-success" : c.state === "off" ? "text-muted" : "text-warning"}>{c.state === "ok" ? "●" : c.state === "off" ? "○" : "▲"}</span>
+                <span><span className="text-ice">{c.label}</span>{!c.mvp && <span className="text-muted"> (optional)</span>}: <span className="text-muted">{c.note}</span></span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       {d.unread > 0 && (
         <p role="status" className="mb-6 rounded-sm border border-electric bg-royal px-4 py-3 text-sm text-ice">
           {d.unread} unread client {d.unread === 1 ? "message" : "messages"}: open the project to reply.

@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/Stamp";
 import { GrainImage } from "@/components/ui/GrainImage";
+import { isMvp } from "@/config/mode";
 import type { PublicPortfolioItem } from "@/lib/data/public";
 
 const industryLabel: Record<string, string> = { SPORTS: "Sports", FASHION: "Fashion", CORPORATE: "Corporate", OTHER: "Other" };
@@ -9,6 +10,13 @@ const industryLabel: Record<string, string> = { SPORTS: "Sports", FASHION: "Fash
  * marked placeholder slots (never invented clients).
  */
 export function PortfolioGrid({ items, placeholders = 3 }: { items: PublicPortfolioItem[]; placeholders?: number }) {
+  if (items.length === 0 && isMvp) {
+    return (
+      <p className="max-w-[56ch] text-lead text-muted">
+        We&apos;re adding finished projects here as clients approve them. Want to see work like yours? WhatsApp us and we&apos;ll send examples.
+      </p>
+    );
+  }
   if (items.length === 0) {
     return (
       <div>
