@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.0-rc.3] - 2026-12-20 - Railway-ready
+### Added
+- Deploys on Railway with its defaults, with no config file (Railway retired those for new services). `npm start` migrates the database, adds default rates, then refreshes cached pages.
+- Builds without database access (pages use defaults during the build, refreshed at start-up via `/api/revalidate`).
+- Uses Railway's public domain and volume automatically (`RAILWAY_PUBLIC_DOMAIN`, `RAILWAY_VOLUME_MOUNT_PATH`).
+- `ADMIN_EMAIL`: the first studio login's setup link is printed in the host's logs. No terminal needed.
+- `docs/RAILWAY.md`: a 9-step, phone-friendly go-live guide.
+### Changed
+- `prisma` and `tsx` are runtime dependencies (needed at start-up on the host).
+
 ## [1.0.0-rc.2] - 2026-12-20 - MVP mode
 ### Added
 - `SITE_MODE=mvp` (default): hides empty portfolio/testimonial sections, placeholder registration/tax numbers, the founder photo slot, currencies with placeholder exchange rates, and privacy-policy blanks. `SITE_MODE=full` shows everything.

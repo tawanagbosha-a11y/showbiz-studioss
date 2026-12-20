@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
+import { orBuildDefault } from "@/lib/build-phase";
 import { db } from "@/lib/db";
 import { isMvp } from "@/config/mode";
 import type { PricingConfig, PricingRate } from "./types";
@@ -59,22 +60,27 @@ export async function loadPricingConfig(): Promise<PricingConfig> {
   };
 }
 
+const BUILD_DEFAULT_CONFIG: PricingConfig = {
+  rates: [], depositPercent: 50, quoteValidityDays: 3, currencies: { USD: { rate: 1, placeholder: false } }, countryCurrency: {}, taxByCountry: {},
+};
+
 /** Cached copy for public pages and the wizard. Admin edits refresh it via updateTag("rates"). */
 export async function getPricingConfig(): Promise<PricingConfig> {
   "use cache";
   cacheLife("hours");
   cacheTag("rates", "settings");
-  return loadPricingConfig();
+  return orBuildDefault(loadPricingConfig, BUILD_DEFAULT_CONFIG, "rates");
 }
 
 export async function getServiceOptions(): Promise<ServiceOption[]> {
   "use cache";
   cacheLife("hours");
   cacheTag("rates");
-  const [services, config] = await Promise.all([
-    db.service.findMany({ where: { active: true, deletedAt: null }, orderBy: { sortOrder: "asc" } }),
-    loadPricingConfig(),
-  ]);
+  const [services, config] = await orBuildDefault(
+    () => Promise.all([db.service.findMany({ where: { active: true, deletedAt: null }, orderBy: { sortOrder: "asc" } }), loadPricingConfig()]),
+    [[], BUILD_DEFAULT_CONFIG] as [never[], PricingConfig],
+    "services",
+  );
   return services.map((s) => ({
     slug: s.slug,
     name: s.name,

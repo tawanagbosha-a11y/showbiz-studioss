@@ -1,11 +1,11 @@
 {
   "name": "showbiz-studios",
-  "version": "1.0.0-rc.2",
+  "version": "1.0.0-rc.3",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "sh scripts/start.sh",
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -17,16 +17,19 @@
     "jobs:work": "tsx --conditions=react-server --tsconfig tsconfig.json scripts/jobs-worker.ts",
     "backup": "bash scripts/backup.sh",
     "backup:restore-test": "bash scripts/restore-test.sh",
-    "e2e": "bash e2e/run.sh"
+    "e2e": "bash e2e/run.sh",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "next": "16.5.1",
     "pdf-lib": "^1.17.1",
+    "prisma": "^6.19.3",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -39,14 +42,15 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "playwright": "^1.63.0",
-    "prisma": "^6.19.3",
     "tailwindcss": "4.3.3",
-    "tsx": "^4.23.15",
     "typescript": "^5",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "engines": {
+    "node": ">=20.9"
   }
 }

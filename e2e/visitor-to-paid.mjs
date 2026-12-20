@@ -47,6 +47,8 @@ async function adminSubmit(p, scope, button, expect) {
 }
 /** Accessibility: no serious or critical WCAG 2.1 AA problems on this page. */
 async function a11y(p, name) {
+  // After a client-side navigation the <title> is set a moment later: don't audit mid-update
+  await p.waitForFunction(() => document.title.length > 0, null, { timeout: 5000 }).catch(() => {});
   const r = await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const bad = r.violations.filter((v) => ["serious", "critical"].includes(v.impact));
   if (bad.length) console.log(bad.map((v) => `    ${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`).join("\n"));

@@ -13,7 +13,7 @@ import { Readable } from "node:stream";
  * functions when hosting is chosen. That costs money, so it needs the owner's go-ahead.
  */
 // Uploaded files are runtime data, not code: tell the bundler not to trace them.
-const ROOT = path.resolve(/*turbopackIgnore: true*/ process.env.STORAGE_DIR || "storage");
+const ROOT = path.resolve(/*turbopackIgnore: true*/ process.env.STORAGE_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || "storage");
 
 function resolveKey(key: string) {
   if (!/^[a-zA-Z0-9/_.-]+$/.test(key) || key.includes("..")) throw new Error("Bad storage key");

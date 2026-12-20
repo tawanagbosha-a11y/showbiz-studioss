@@ -1,7 +1,10 @@
 import type { Business } from "./business";
 import { site } from "./site";
 
-export const siteUrl = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+// APP_URL wins; on Railway, fall back to the service's public domain so links work before you set it.
+export const siteUrl = (
+  process.env.APP_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "http://localhost:3000")
+).replace(/\/$/, "");
 
 const isPlaceholder = (v: string) => /^\[.*\]$/.test(v);
 

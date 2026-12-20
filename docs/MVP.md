@@ -39,22 +39,10 @@ Want to see everything, placeholders included? Set `SITE_MODE=full`.
 | Payments | Transfer + proof now; Paynow later | $0 now; Paynow fees are paid by the client |
 | Domain | e.g. `showbizstudios.co.zw` | Yearly fee from a registrar |
 
-## Go live: 8 steps
+## Go live
 
-1. **Resend:** create a new API key, verify your domain, and put the key in the host's environment settings as `RESEND_API_KEY`.
-2. **Railway:** create a project from the GitHub repo, then add PostgreSQL and a volume mounted at `/data`.
-3. **Environment variables** (Railway → Variables): `DATABASE_URL` (from Railway Postgres), `APP_URL=https://your-domain`, `APP_ENV=production`, `STORAGE_DIR=/data/storage`, `AUTH_SECRET` and `CRON_SECRET` (each: a long random string), `RESEND_API_KEY`, `EMAIL_FROM`.
-4. **Commands:**
-   - Build: `npm ci && npx prisma migrate deploy && npm run db:seed && npm run build`
-   - Start: `npm start`
-5. **Domain:** point it at Railway (HTTPS is automatic).
-6. **Your login:** run `npm run admin:create -- tawanagbosha@gmail.com "Your Name"` in Railway's shell, open the link, and set up 2-step sign-in. Keep the backup codes safe.
-7. **Settings → Payment instructions:** add your bank and EcoCash merchant details. Clients see these on the Pay page.
-8. **Scheduler:** in GitHub → Settings → Secrets → Actions, add `SITE_URL` and `CRON_SECRET`. The *Scheduler* workflow then runs reminders every 30 minutes.
-
-Done when **Admin → Launch status** disappears, because everything needed is green.
-
-**Smoke test (10 minutes):** on your phone, get a quote → accept → open the welcome email → portal → upload proof of a $1 test → approve it in Admin → receipt arrives.
+Follow **[RAILWAY.md](RAILWAY.md)**: 9 short steps, about 20 minutes, done from a phone. The app sets up its own database, rates and first studio login.
+It's done when **Admin → Launch status** disappears because everything needed is green.
 
 ## First 30 days: what to watch
 

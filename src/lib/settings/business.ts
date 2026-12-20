@@ -1,4 +1,5 @@
 import "server-only";
+import { orBuildDefault } from "@/lib/build-phase";
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
 import { DEFAULT_BUSINESS, DEFAULT_EMAIL_TEXT, type Business, type EmailTemplateKey, type EmailTemplateText } from "@/config/business";
@@ -32,7 +33,7 @@ export async function getBusiness(): Promise<Business> {
   "use cache";
   cacheTag("settings");
   cacheLife("hours");
-  return loadBusiness();
+  return orBuildDefault(loadBusiness, DEFAULT_BUSINESS, "business details");
 }
 
 export async function loadEmailText(key: EmailTemplateKey): Promise<EmailTemplateText> {
